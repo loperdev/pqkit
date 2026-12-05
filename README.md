@@ -253,7 +253,8 @@ dependencies.
 
 Output formats: `--json` for tooling, `--sarif` (SARIF 2.1.0) for GitHub code
 scanning and similar dashboards, and `--cbom` for a CycloneDX 1.6 cryptography
-bill of materials, the inventory format many compliance programmes ask for. The
+bill of materials, the inventory format many compliance programmes ask for (its
+output validates against the official 1.6 schema). The
 CBOM has one entry per kind of finding with every location as evidence; because
 the scanner matches text, an entry names what a rule looks for, not one exact
 algorithm and key size. Use `--fail-on high` to fail a CI build. Put
@@ -347,6 +348,10 @@ kind of key a string claims to be, not that the key is valid.
   library in 2026.
 - A two-key attack on the key commitment: one blob must never open under two
   keys, whatever body the owner of both builds.
+- A statistical check on pqkit's own signatures for the two ML-DSA signing
+  mistakes shown to leak the key in Bernstein's "Exploiting ML-DSA bugs" (2026):
+  repeated values inside one signature's secret mask, and the same mask used for
+  two signatures.
 - A corpus of 605 one-line usages in twelve languages that the scanner must keep
   finding, and 139 harmless lines it must keep leaving alone
   (`test/scan-corpus.json`, which also records what it still gets wrong).
