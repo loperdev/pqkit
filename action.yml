@@ -15,7 +15,7 @@ inputs:
     description: Where to write the SARIF report.
     default: pqkit.sarif
   upload:
-    description: Upload the report to GitHub code scanning. Needs "security-events: write" permission.
+    description: 'Upload the report to GitHub code scanning. Needs the security-events write permission.'
     default: 'true'
 
 outputs:
