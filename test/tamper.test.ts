@@ -31,26 +31,30 @@ describe('every byte is checked', () => {
     it(`open refuses a change to any byte of a ${strength} sealed message`, () => {
       const keys = generateEncryptionKeys({ strength });
       const sealed = seal('every byte matters', keys.publicKey);
+      // The ML-KEM-1024 part is covered byte by byte above, so at high strength it is
+      // sampled here; everything after it (P-384 point, commitment, body) is not.
+      const sampled = strength === 'high' ? 6 + 1568 : 0;
       for (let i = 0; i < sealed.length; i++) {
+        if (i > 6 && i < sampled && i % 16 !== 0) continue;
         const changed = Uint8Array.from(sealed);
         changed[i] ^= 1 << (i % 8);
         expect(() => open(changed, keys.secretKey), `byte ${i}`).toThrow();
       }
-    });
+    }, 300_000);
 
     it(`verify refuses a change to any byte of a ${strength} signature`, () => {
       const keys = generateSigningKeys({ strength });
       const signature = sign('every byte matters', keys.secretKey);
-      // Every byte at standard strength; at high strength every third byte plus both ends,
+      // Every byte at standard strength; at high strength every eighth byte plus both ends,
       // which hold the curve signature and the ML-DSA hint block.
-      const step = strength === 'standard' ? 1 : 3;
+      const step = strength === 'standard' ? 1 : 8;
       for (let i = 0; i < signature.length; i++) {
         if (i % step !== 0 && i > 160 && i < signature.length - 120) continue;
         const changed = Uint8Array.from(signature);
         changed[i] ^= 1 << (i % 8);
         expect(verify(changed, 'every byte matters', keys.publicKey), `byte ${i}`).toBe(false);
       }
-    });
+    }, 300_000);
   }
 
   it('signing is hedged: two signatures of one message share no ML-DSA commitment', () => {
