@@ -1,0 +1,74 @@
+name: pqkit scan
+description: Find the cryptography in a repository that a quantum computer will break, and report it to GitHub code scanning.
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Folder to scan.
+    default: .
+  fail-on:
+    description: Fail the job when a finding of this severity or above exists (high, medium or low). Empty never fails.
+    default: ''
+  sarif-file:
+    description: Where to write the SARIF report.
+    default: pqkit.sarif
+  upload:
+    description: Upload the report to GitHub code scanning. Needs "security-events: write" permission.
+    default: 'true'
+
+outputs:
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ inputs.sarif-file }}
+  findings:
+    description: Number of findings.
+    value: ${{ steps.scan.outputs.findings }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - name: Build pqkit
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        PQKIT_PATH: ${{ inputs.path }}
+        PQKIT_FAIL_ON: ${{ inputs.fail-on }}
+        PQKIT_SARIF: ${{ inputs.sarif-file }}
+        PQKIT_CLI: ${{ github.action_path }}/dist/cli.js
+      run: |
+        set +e
+        if [ -n "$PQKIT_FAIL_ON" ]; then
+          node "$PQKIT_CLI" scan "$PQKIT_PATH" --sarif --fail-on "$PQKIT_FAIL_ON" > "$PQKIT_SARIF"
+        else
+          node "$PQKIT_CLI" scan "$PQKIT_PATH" --sarif > "$PQKIT_SARIF"
+        fi
+        code=$?
+        set -e
+        if [ "$code" -gt 1 ]; then
+          echo "pqkit scan could not run (exit $code)" >&2
+          exit "$code"
+        fi
+        node -e 'const log = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log("findings=" + log.runs[0].results.length)' "$PQKIT_SARIF" >> "$GITHUB_OUTPUT"
+        echo "exit=$code" >> "$GITHUB_OUTPUT"
+        node "$PQKIT_CLI" scan "$PQKIT_PATH" || true
+    - name: Upload to code scanning
+      if: inputs.upload == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: pqkit
+    - name: Fail on findings
+      if: steps.scan.outputs.exit == '1'
+      shell: bash
+      run: |
+        echo "pqkit found cryptography at or above the fail-on severity." >&2
+        exit 1

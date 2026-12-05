@@ -7,3 +7,4 @@ export type { KeyKind } from './keys.js';
 export { SEAL_OVERHEAD, generateEncryptionKeys, open, seal } from './seal.js';
 export type { ContextOptions, KeyPair } from './seal.js';
 export { SIGNATURE_LENGTH, generateSigningKeys, sign, verify } from './sign.js';
+export { SIGNED_SEAL_OVERHEAD, openSigned, sealSigned } from './signedseal.js';

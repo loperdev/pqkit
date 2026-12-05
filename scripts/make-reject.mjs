@@ -12,7 +12,7 @@ const u = (bytes) => Buffer.from(bytes).toString('base64url');
 const flip = (text, index) => { const x = b(text); x[index < 0 ? x.length + index : index] ^= 1; return u(x); };
 const keyBytes = (key) => b(key.split(':')[1]);
 const key = (kind, bytes) => `pqkit-v1-${kind}:${u(bytes)}`;
-const out = { note: 'Inputs a compatible implementation must refuse. Keys are the throwaway keys of vectors.json. "message" and "context" are UTF-8 text.', open: [], verify: [], seal: [] };
+const out = { note: 'Inputs a compatible implementation must refuse. Keys are the throwaway keys of vectors.json. "message" and "context" are UTF-8 text.', open: [], verify: [], seal: [], openSigned: [] };
 
 for (const [suite, set, kemCt, classical, pkM] of [[1, vectors, 1120, 64, 1184], [2, vectors.high, 1665, 114, 1568]]) {
   const { encryption, signing } = set;
@@ -84,6 +84,26 @@ for (const [suite, set, kemCt, classical, pkM] of [[1, vectors, 1120, 64, 1184],
   V('public key with one byte removed', signing.signature, { publicKey: key('sig-pub', raw.subarray(0, -1)) });
   V('public key text with base64 padding', signing.signature, { publicKey: `${pk}=` });
 
+  {
+    const { blob, blobWithContext } = set.signedSealed;
+    const bytes = b(blob);
+    const signatureStart = 6 + kemCt + 32;
+    const G = (why, sealed, extra = {}) => out.openSigned.push({ suite, why, secretKey: sk, senderPublicKey: pk, sealed, ...extra });
+    G('last byte of the authentication tag changed', flip(blob, -1));
+    G('first byte of the key commitment changed', flip(blob, 6 + kemCt));
+    G('first byte of the encrypted signature changed', flip(blob, signatureStart));
+    G('one byte removed from the end', u(bytes.subarray(0, -1)));
+    G('cut inside the signature', u(bytes.subarray(0, signatureStart + 100)));
+    G('type byte says plain sealed data', u(Buffer.concat([bytes.subarray(0, 4), Buffer.from([1]), bytes.subarray(5)])));
+    G('sealed with a context, opened without one', blobWithContext);
+    G('sealed without a context, opened with one', blob, { context: vectors.context });
+    G('the sender is someone else', blob, { senderPublicKey: (suite === 1 ? vectors.high : vectors).signing.publicKey });
+    G('plain sealed data given as signed and sealed', encryption.sealed);
+    G('an encryption public key given as the sender', blob, { senderPublicKey: encryption.publicKey });
+    G('a signing secret key used to open', blob, { secretKey: signing.secretKey });
+    out.open.push({ suite, why: 'signed and sealed data given to plain open', secretKey: sk, sealed: blob });
+  }
+
   const encRaw = keyBytes(encryption.publicKey);
   const S = (why, publicKey) => out.seal.push({ suite, why, publicKey });
   const zeroVector = Buffer.from(encRaw); zeroVector.fill(0, 1, 1 + pkM - 32);
@@ -104,4 +124,4 @@ for (const [suite, set, kemCt, classical, pkM] of [[1, vectors, 1120, 64, 1184],
   S('key text with a byte-order mark', `﻿${encryption.publicKey}`);
 }
 writeFileSync(`${root}/test/reject.json`, `${JSON.stringify(out, null, 1)}\n`);
-console.log(out.open.length, out.verify.length, out.seal.length);
+console.log(out.open.length, out.verify.length, out.seal.length, out.openSigned.length);

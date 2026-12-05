@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  PqkitError,
-  SEAL_OVERHEAD,
-  SIGNATURE_LENGTH,
   bytesToString,
   fromBase64Url,
   generateEncryptionKeys,
@@ -11,8 +8,12 @@ import {
   inspect,
   keyKind,
   open,
+  openSigned,
+  PqkitError,
   seal,
+  SEAL_OVERHEAD,
   sign,
+  SIGNATURE_LENGTH,
   toBase64Url,
   verify,
 } from '../src/index.js';
@@ -174,5 +175,8 @@ describe('format', () => {
     expect(verify(fromBase64Url(signing.signature), message, signing.publicKey)).toBe(true);
     expect(verify(fromBase64Url(signing.signatureWithContext), message, signing.publicKey, { context })).toBe(true);
     expect(verify(fromBase64Url(signing.signatureWithContext), message, signing.publicKey)).toBe(false);
+    const { blob, blobWithContext } = vectors.signedSealed;
+    expect(bytesToString(openSigned(fromBase64Url(blob), encryption.secretKey, signing.publicKey))).toBe(message);
+    expect(bytesToString(openSigned(fromBase64Url(blobWithContext), encryption.secretKey, signing.publicKey, { context }))).toBe(message);
   });
 });

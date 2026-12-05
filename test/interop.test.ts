@@ -10,7 +10,9 @@ import {
   generateEncryptionKeys,
   generateSigningKeys,
   open,
+  openSigned,
   seal,
+  sealSigned,
   sign,
   toBase64Url,
   verify,
@@ -143,13 +145,14 @@ function combine(suite: Suite, latticeSecret: Buffer, classicalSecret: Buffer, c
   return digest('sha3-256', Buffer.concat([latticeSecret, classicalSecret, classicalCiphertext, classicalPublic, suite.combinerLabel]));
 }
 
-function sealKeys(suite: Suite, sharedSecret: Buffer, kemCiphertext: Uint8Array, publicKey: Uint8Array, context: string): { key: Buffer; commitment: Buffer } {
-  const info = Buffer.concat([Buffer.from('pqkit/v1/seal'), header(1, suite), digest(suite.hash, kemCiphertext), digest(suite.hash, publicKey), digest(suite.hash, context)]);
+function sealKeys(suite: Suite, type: number, sharedSecret: Buffer, kemCiphertext: Uint8Array, publicKey: Uint8Array, context: string, sender: Buffer): { key: Buffer; commitment: Buffer } {
+  const info = Buffer.concat([Buffer.from('pqkit/v1/seal'), header(type, suite), digest(suite.hash, kemCiphertext), digest(suite.hash, publicKey), digest(suite.hash, context), sender]);
   const output = Buffer.from(crypto.hkdfSync(suite.hash, sharedSecret, Buffer.alloc(0), info, 64));
   return { key: output.subarray(0, 32), commitment: output.subarray(32) };
 }
 
-function opensslOpen(suite: Suite, sealed: Uint8Array, secretKeyText: string, context = ''): Buffer {
+function opensslOpen(suite: Suite, sealed: Uint8Array, secretKeyText: string, context = '', type = 1, sender = Buffer.alloc(0)): Buffer {
+  if (!Buffer.from(sealed.subarray(0, 6)).equals(header(type, suite))) throw new Error('wrong header');
   const expanded: Buffer = crypto.createHash('shake256', { outputLength: suite.seedExpansion }).update(rawKey(secretKeyText, suite)).digest();
   const latticePrivate = privateKeyOf(suite.latticeKem, expanded.subarray(0, 64));
   const classical = suite.classicalFromSeed(expanded.subarray(64));
@@ -159,7 +162,7 @@ function opensslOpen(suite: Suite, sealed: Uint8Array, secretKeyText: string, co
   const classicalCiphertext = kemCiphertext.subarray(suite.latticeKemCiphertext);
   const latticeSecret: Buffer = crypto.decapsulate(latticePrivate, kemCiphertext.subarray(0, suite.latticeKemCiphertext));
   const shared = combine(suite, latticeSecret, classical.decapsulate(classicalCiphertext), classicalCiphertext, classical.publicKey);
-  const { key, commitment } = sealKeys(suite, shared, kemCiphertext, publicKey, context);
+  const { key, commitment } = sealKeys(suite, type, shared, kemCiphertext, publicKey, context, sender);
   if (!crypto.timingSafeEqual(commitment, sealed.subarray(6 + kemLength, 6 + kemLength + 32))) throw new Error('commitment does not match');
   const body = sealed.subarray(6 + kemLength + 32);
   const decipher = crypto.createDecipheriv('chacha20-poly1305', key, Buffer.alloc(12), { authTagLength: 16 });
@@ -168,23 +171,23 @@ function opensslOpen(suite: Suite, sealed: Uint8Array, secretKeyText: string, co
   return Buffer.concat([decipher.update(body.subarray(0, body.length - 16)), decipher.final()]);
 }
 
-function opensslSeal(suite: Suite, plaintext: string, publicKeyText: string, context = ''): Uint8Array {
+function opensslSeal(suite: Suite, plaintext: string | Uint8Array, publicKeyText: string, context = '', type = 1, sender = Buffer.alloc(0)): Uint8Array {
   const publicKey = rawKey(publicKeyText, suite);
   const classicalPublic = publicKey.subarray(suite.latticeKemPublic);
   const lattice = crypto.encapsulate(publicKeyOf(suite.latticeKem, publicKey.subarray(0, suite.latticeKemPublic)));
   const classical = suite.classicalEncapsulate(classicalPublic);
   const kemCiphertext = Buffer.concat([lattice.ciphertext, classical.ciphertext]);
   const shared = combine(suite, lattice.sharedKey, classical.sharedSecret, classical.ciphertext, classicalPublic);
-  const { key, commitment } = sealKeys(suite, shared, kemCiphertext, publicKey, context);
+  const { key, commitment } = sealKeys(suite, type, shared, kemCiphertext, publicKey, context, sender);
   const cipher = crypto.createCipheriv('chacha20-poly1305', key, Buffer.alloc(12), { authTagLength: 16 });
-  cipher.setAAD(Buffer.concat([header(1, suite), Buffer.from(context)]));
+  cipher.setAAD(Buffer.concat([header(type, suite), Buffer.from(context)]));
   const body = Buffer.concat([cipher.update(Buffer.from(plaintext)), cipher.final(), cipher.getAuthTag()]);
-  return new Uint8Array(Buffer.concat([header(1, suite), kemCiphertext, commitment, body]));
+  return new Uint8Array(Buffer.concat([header(type, suite), kemCiphertext, commitment, body]));
 }
 
 const LATTICE_CONTEXT = Buffer.from('pqkit/v1/sign');
 
-function signedBytes(suite: Suite, publicKey: Uint8Array, message: string, context = ''): Buffer {
+function signedBytes(suite: Suite, publicKey: Uint8Array, message: string | Uint8Array, context = ''): Buffer {
   return Buffer.concat([
     Buffer.from('pqkit/v1/sign'),
     header(2, suite),
@@ -195,7 +198,7 @@ function signedBytes(suite: Suite, publicKey: Uint8Array, message: string, conte
   ]);
 }
 
-function opensslVerify(suite: Suite, signature: Uint8Array, message: string, publicKeyText: string, context = ''): boolean {
+function opensslVerify(suite: Suite, signature: Uint8Array, message: string | Uint8Array, publicKeyText: string, context = ''): boolean {
   const publicKey = rawKey(publicKeyText, suite);
   const toVerify = signedBytes(suite, publicKey, message, context);
   const split = 6 + suite.curveSignature;
@@ -204,7 +207,7 @@ function opensslVerify(suite: Suite, signature: Uint8Array, message: string, pub
   return Buffer.from(signature.subarray(0, 6)).equals(header(2, suite)) && curveValid && latticeValid;
 }
 
-function opensslSign(suite: Suite, message: string, secretKeyText: string, context = ''): { signature: Uint8Array; publicKey: string } {
+function opensslSign(suite: Suite, message: string | Uint8Array, secretKeyText: string, context = ''): { signature: Uint8Array; publicKey: string } {
   const seeds = rawKey(secretKeyText, suite);
   const curvePrivate = privateKeyOf(suite.curve, seeds.subarray(0, suite.curveSeed));
   const latticePrivate = privateKeyOf(suite.latticeSignature, seeds.subarray(suite.curveSeed));
@@ -215,6 +218,31 @@ function opensslSign(suite: Suite, message: string, secretKeyText: string, conte
     signature: new Uint8Array(signature),
     publicKey: `pqkit-v1-sig-pub:${toBase64Url(Buffer.concat([Buffer.from([suite.id]), publicKey]))}`,
   };
+}
+
+// Signed and sealed data (type 03): a signature over H(recipient key) || H(context) || message,
+// placed in front of the message inside a blob whose key derivation names the sender.
+const SIGNED_SEAL = 'pqkit/v1/signed-seal';
+
+function recipientPublic(suite: Suite, secretKeyText: string): Buffer {
+  const expanded: Buffer = crypto.createHash('shake256', { outputLength: suite.seedExpansion }).update(rawKey(secretKeyText, suite)).digest();
+  return Buffer.concat([rawPublic(privateKeyOf(suite.latticeKem, expanded.subarray(0, 64)), suite.latticeKemPublic), suite.classicalFromSeed(expanded.subarray(64)).publicKey]);
+}
+
+function opensslOpenSigned(suite: Suite, sealed: Uint8Array, secretKeyText: string, senderPublicText: string, context = ''): Buffer {
+  const inner = opensslOpen(suite, sealed, secretKeyText, context, 3, digest(suite.hash, rawKey(senderPublicText, suite)));
+  const length = 6 + suite.curveSignature + (suite.id === 1 ? 3309 : 4627);
+  const message = inner.subarray(length);
+  const signed = Buffer.concat([digest(suite.hash, recipientPublic(suite, secretKeyText)), digest(suite.hash, context), message]);
+  if (!opensslVerify(suite, inner.subarray(0, length), signed, senderPublicText, SIGNED_SEAL)) throw new Error('signature does not verify');
+  return message;
+}
+
+function opensslSealSigned(suite: Suite, message: string, recipientPublicText: string, senderSecretText: string, context = ''): Uint8Array {
+  const signed = Buffer.concat([digest(suite.hash, rawKey(recipientPublicText, suite)), digest(suite.hash, context), Buffer.from(message)]);
+  const made = opensslSign(suite, signed, senderSecretText, SIGNED_SEAL);
+  const sender = digest(suite.hash, rawKey(made.publicKey, suite));
+  return opensslSeal(suite, Buffer.concat([made.signature, Buffer.from(message)]), recipientPublicText, context, 3, sender);
 }
 
 describe.skipIf(!supported).each(['standard', 'high'] as Strength[])('agrees with an independent OpenSSL implementation of SPEC.md (%s strength)', (strength) => {
@@ -231,6 +259,20 @@ describe.skipIf(!supported).each(['standard', 'high'] as Strength[])('agrees wit
     const keys = generateEncryptionKeys({ strength });
     expect(bytesToString(open(opensslSeal(suite, 'from openssl', keys.publicKey), keys.secretKey))).toBe('from openssl');
     expect(bytesToString(open(opensslSeal(suite, 'scoped', keys.publicKey, 'user:7'), keys.secretKey, { context: 'user:7' }))).toBe('scoped');
+  });
+
+  it('agrees on signed and sealed data in both directions', () => {
+    const recipient = generateEncryptionKeys({ strength });
+    const sender = generateSigningKeys({ strength });
+    const other = generateSigningKeys({ strength });
+    const fromPqkit = sealSigned('signed by pqkit', recipient.publicKey, sender.secretKey, { context: 'user:7' });
+    expect(opensslOpenSigned(suite, fromPqkit, recipient.secretKey, sender.publicKey, 'user:7').toString()).toBe('signed by pqkit');
+    expect(() => opensslOpenSigned(suite, fromPqkit, recipient.secretKey, other.publicKey, 'user:7')).toThrow();
+    expect(() => opensslOpenSigned(suite, fromPqkit, recipient.secretKey, sender.publicKey, 'user:8')).toThrow();
+    const fromOpenssl = opensslSealSigned(suite, 'signed by openssl', recipient.publicKey, sender.secretKey, 'user:7');
+    expect(bytesToString(openSigned(fromOpenssl, recipient.secretKey, sender.publicKey, { context: 'user:7' }))).toBe('signed by openssl');
+    expect(bytesToString(openSigned(opensslSealSigned(suite, '', recipient.publicKey, sender.secretKey), recipient.secretKey, sender.publicKey))).toBe('');
+    expect(() => openSigned(fromOpenssl, recipient.secretKey, other.publicKey, { context: 'user:7' })).toThrow();
   });
 
   it('OpenSSL verifies what pqkit signs', () => {

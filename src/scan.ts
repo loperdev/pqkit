@@ -5,6 +5,7 @@ import { HYBRID_NAME, HYBRID_RULES, KINDS, QUANTUM_SAFE, RULES } from './rules.j
 import type { Kind, Severity } from './rules.js';
 
 export { KINDS } from './rules.js';
+export { toSarif } from './sarif.js';
 export type { Kind, Severity } from './rules.js';
 
 export interface Finding {

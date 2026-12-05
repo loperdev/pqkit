@@ -58,7 +58,7 @@ Every blob starts with the same 6 bytes:
 |---|---|---|
 | 0 | 3 | `50 51 4B` (ASCII `PQK`) |
 | 3 | 1 | format version, `01` |
-| 4 | 1 | type: `01` sealed data, `02` signature |
+| 4 | 1 | type: `01` sealed data, `02` signature, `03` signed and sealed data |
 | 5 | 1 | suite, `01` or `02` |
 
 A reader that meets a version or suite it does not know must refuse the blob, and
@@ -265,6 +265,56 @@ bind their ML-DSA component the same way. The classical half has no such
 separation: Ed25519 has no context input, so it is a valid Ed25519 signature on
 `M'`. Never use a pqkit component key on its own.
 
+## Signed and sealed data
+
+One blob that only the recipient can open and that proves who sent it.
+
+```
+header (type 03) || kem_ciphertext || commitment (32) || body
+body = ChaCha20-Poly1305 of (signature || message)
+```
+
+Overhead is 4553 bytes in suite 1 and 6466 in suite 2. The signing key and the
+encryption key must be of the same suite.
+
+To make it for recipient key `pk` from sender signing key pair (`spk`, secret) with
+optional `context` (any length, default empty):
+
+1. `to_sign = H(pk) || H(context) || message`
+2. `signature` = a pqkit signature (previous section, complete with its type `02`
+   header) over `to_sign`, with the signing context `utf8("pqkit/v1/signed-seal")`.
+3. Seal `signature || message` as in "Sealed data", with two differences: the
+   header has type `03`, and the HKDF `info` has `H(spk)` appended after
+   `H(context)`. The AEAD's associated data is still `header || context`.
+
+`H(pk)`, `H(spk)` and `H(context)` use the suite's hash over the raw key bytes
+(without the suite byte) and the context bytes.
+
+To open with the recipient's secret key, the sender's public key `spk` and
+`context`: check the framing (type `03`, the suite of both keys, and long enough
+to hold a signature), open as sealed data with the same two differences, split
+the plaintext at the signature length of the suite, derive `pk` from the secret
+key, rebuild `to_sign` and verify the signature with `spk` under every rule of the
+previous section. If any step fails, no part of the plaintext may be released,
+and the failure must be reported as one error that does not say which step failed.
+
+What this binds, and why:
+
+- The signature covers `H(pk)`, so the recipient cannot seal the signed message to
+  someone else as if the sender had written to that person, and `H(context)`, so it
+  cannot be moved to another context.
+- The key derivation covers `H(spk)`, so a blob opens only for a recipient who
+  names the right sender, and the type `03` header keeps it apart from plain sealed
+  data: neither opens as the other.
+- The signing context keeps the inner signature apart from ordinary signatures: a
+  signature made by `sign` is not accepted here, and the inner signature does not
+  verify as an ordinary signature on `message`.
+
+It does not hide the sender from the recipient, stop the recipient showing the
+signed message to others, or prevent replay. This composition follows the usual
+sign-then-encrypt advice (name the recipient in what is signed, bind the sender
+to the ciphertext); it has no published proof of its own.
+
 ## Limits of version 1
 
 - One message is processed in memory as a whole. There is no streaming mode.
@@ -281,10 +331,11 @@ separation: Ed25519 has no context input, so it is a valid Ed25519 signature on
 
 These files are included in the published package.
 
-- `test/vectors.json` holds a key pair of each kind in each suite, with sealed data
-  and signatures that any compatible implementation must open and verify.
-- `test/reject.json` holds inputs that must be refused: sealed data, signatures and
-  public keys, each with the reason. An implementation must fail on every one.
+- `test/vectors.json` holds a key pair of each kind in each suite, with sealed data,
+  signatures and signed and sealed data (from the signing key to the encryption
+  key of the same suite) that any compatible implementation must open and verify.
+- `test/reject.json` holds inputs that must be refused: sealed data, signatures,
+  signed and sealed data and public keys, each with the reason. An implementation must fail on every one.
 - `test/interop.test.ts` contains a second implementation of this document written
   against OpenSSL. It shares no cryptographic code with pqkit (only the base64url
   helpers) and must agree with it in both directions, in both suites. It is

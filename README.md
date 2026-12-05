@@ -100,11 +100,29 @@ as an identifier. Verify the exact bytes you received, then parse those same byt
 
 ### Signing and encrypting together
 
-Doing both by hand has two classic traps. If you sign and then seal, the recipient
-can seal your signed message again for someone else, who will believe you sent it
-to them. If you seal and then sign, anyone can remove your signature and add their
-own. To avoid both, put the sender's and the recipient's public keys inside the
-message you sign, and have the recipient check them after opening.
+```ts
+import { sealSigned, openSigned } from 'pqkit';
+
+const blob = sealSigned('wire 10 to bob', bob.publicKey, alice.secretKey);
+const message = openSigned(blob, bob.secretKey, alice.publicKey); // throws unless Alice signed it for Bob
+```
+
+`sealSigned` signs the message for one named recipient and seals the signature
+inside. `openSigned` returns the message only if it was sealed to your key and
+signed by the sender you name; everything else is one error. Both keys must be the
+same strength. It adds 4,553 bytes (6,466 at high strength).
+
+Use it instead of calling `sign` and `seal` yourself, because doing both by hand
+has two classic traps. If you sign and then seal, the recipient can seal your
+signed message again for someone else, who will believe you sent it to them. If
+you seal and then sign, anyone can remove your signature and add their own.
+`sealSigned` closes both: the signature names the recipient, and the sealed blob
+is tied to the sender's key.
+
+What it does not give you: the recipient can still show the signed message to a
+third party (it is a real signature), the same blob can be delivered twice, and a
+stolen recipient key opens old messages. Put a date or counter in the message if
+replay matters.
 
 ## Context
 
@@ -152,6 +170,7 @@ validated implementations, and pqkit provides neither.
 | Signing secret key | 104 characters | 137 characters |
 | Sealed data | your data + 1,174 bytes | your data + 1,719 bytes |
 | Signature | 3,379 bytes | 4,747 bytes |
+| Signed and sealed data | your data + 4,553 bytes | your data + 6,466 bytes |
 
 Post-quantum keys and signatures are much larger than the ones they replace. Allow
 for that in database columns, headers and URLs.
@@ -177,6 +196,10 @@ npx pqkit decrypt -k alice.key report.pdf.pqk -o report.copy.pdf
 npx pqkit keygen signing -o release
 npx pqkit sign -k release.key app.zip
 npx pqkit verify -p release.pub app.zip
+
+# sign and encrypt in one file; the reader must name the sender
+npx pqkit encrypt -r alice.pub --sign-key release.key report.pdf
+npx pqkit decrypt -k alice.key --from release.pub report.pdf.pqk -o report.copy.pdf
 ```
 
 Add `--high` to `keygen` for high-strength keys.
@@ -222,9 +245,29 @@ configuration:
 - **Medium**: signatures, keys and certificates. At risk once a quantum computer exists.
 - **Low**: 128-bit symmetric keys.
 
-Use `--json` for tooling and `--fail-on high` to fail a CI build. Put
+Use `--json` for tooling, `--sarif` for GitHub code scanning and other dashboards
+that read SARIF 2.1.0, and `--fail-on high` to fail a CI build. Put
 `pqkit-ignore` on a line, as a word of its own, to silence it; the report lists
 every silenced finding, so a reviewer can see when one is added.
+
+### In GitHub Actions
+
+```yaml
+permissions:
+  contents: read
+  security-events: write   # to show results under Security > Code scanning
+
+steps:
+  - uses: actions/checkout@v4
+  - uses: loperdev/pqkit@v0.1.0
+    with:
+      fail-on: high        # optional: fail the job on high findings
+```
+
+Inputs: `path` (default `.`), `fail-on` (default: never fail), `sarif-file`
+(default `pqkit.sarif`) and `upload` (default `true`; set `false` to keep the
+report as a file only). Code scanning on private repositories needs GitHub
+Advanced Security.
 
 The scanner is a text search of your own source and config. Each result is a place
 to look, not proof of a weakness, and a clean result is not proof of safety: code
@@ -279,7 +322,8 @@ kind of key a string claims to be, not that the key is valid.
   algorithm pqkit is built from.
 - NIST's ACVP validation vectors for ML-KEM and ML-DSA: 460 cases.
 - The test values published in the two key-exchange drafts.
-- A second implementation of the format on OpenSSL, compared in both directions.
+- A second implementation of the format on OpenSSL, compared in both directions,
+  including signed and sealed data.
 - Property tests (fast-check): thousands of generated inputs per run checking that
   nothing changed, truncated, extended or of the wrong type is ever accepted.
 - Regression tests for every problem found while attacking the library, the
@@ -315,7 +359,7 @@ published layout and types. None of this replaces an independent audit.
 - Error messages are safe to log, but do not send them to untrusted clients: they can reveal which strength of key a server uses.
 - Its format is its own. It does not read or write HPKE, age, COSE or other tools' files, and at version 0.1 the programming interface may still change. The byte format of version 1 will not.
 - Standard and high describe the post-quantum half. The classical half is X25519 and Ed25519 (about 128-bit) or P-384 and Ed448.
-- It is tested on macOS with Node, and in Chrome with `npm run test:browser`. Safari, Firefox, React Native, Deno, Bun and Windows are untested; file permissions on Windows do not work the same way. To check another browser, run `node scripts/browser-test.mjs --serve` and open the address it prints.
+- CI runs the full suite on Linux and macOS (Node 22.12, 24 and 26), and the library tests and the GitHub Action on Windows; Chrome is covered by `npm run test:browser`. The command line's file handling is not tested on Windows, where file permissions do not work the same way. Safari, Firefox, React Native, Deno and Bun are untested. To check another browser, run `node scripts/browser-test.mjs --serve` and open the address it prints.
 - Do not reuse a pqkit signing key's seeds in another protocol.
 - It does not do passwords or key storage. Keep secret keys in your platform's secret manager.
 - There is no forward secrecy: a secret key that leaks opens everything ever sealed to it. Sealed data also shows how long the original was.

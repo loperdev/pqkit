@@ -6,7 +6,7 @@ import type { CHash } from '@noble/hashes/utils.js';
 import { ml_kem1024_p384, ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
 import { copyBytes, randomBytes, readOptions, toBytes } from './encoding.js';
 import { PqkitError } from './errors.js';
-import { HEADER_LENGTH, TYPE_SEALED, makeHeader, requireHeader, strengthOf, suiteFor } from './format.js';
+import { HEADER_LENGTH, TYPE_SEALED, TYPE_SIGNED_SEALED, makeHeader, requireHeader, strengthOf, suiteFor } from './format.js';
 import type { KeyOptions, Strength } from './format.js';
 import { decodeKey, encodeKey } from './keys.js';
 
@@ -35,6 +35,7 @@ const LABEL = new TextEncoder().encode('pqkit/v1/seal');
 
 // Each message gets a fresh key from the key exchange, so a fixed nonce is never reused.
 const NONCE = new Uint8Array(12);
+const NO_SENDER = new Uint8Array(0);
 
 export const SEAL_OVERHEAD: Readonly<Record<Strength, number>> = Object.freeze({
   standard: HEADER_LENGTH + SUITES[1].ciphertext + COMMITMENT_LENGTH + TAG_LENGTH,
@@ -69,8 +70,8 @@ export function generateEncryptionKeys(options?: KeyOptions | null): KeyPair {
 // The second half of the output is stored in the blob. ChaCha20-Poly1305 alone lets
 // someone who holds two keys build one blob that opens to a different plaintext under
 // each; the commitment ties a blob to one key, one recipient and one context.
-function deriveKeys(suite: SealSuite, sharedSecret: Uint8Array, header: Uint8Array, kemCiphertext: Uint8Array, publicKey: Uint8Array, context: Uint8Array) {
-  const info = concatBytes(LABEL, header, suite.hash(kemCiphertext), suite.hash(publicKey), suite.hash(context));
+function deriveKeys(suite: SealSuite, sharedSecret: Uint8Array, header: Uint8Array, kemCiphertext: Uint8Array, publicKey: Uint8Array, context: Uint8Array, sender: Uint8Array) {
+  const info = concatBytes(LABEL, header, suite.hash(kemCiphertext), suite.hash(publicKey), suite.hash(context), sender);
   const output = hkdf(suite.hash, sharedSecret, undefined, info, KEY_LENGTH + COMMITMENT_LENGTH);
   return { output, key: output.subarray(0, KEY_LENGTH), commitment: output.subarray(KEY_LENGTH) };
 }
@@ -88,10 +89,19 @@ function readContext(options: ContextOptions | null | undefined): Uint8Array {
 
 export function seal(data: Uint8Array | string, recipientPublicKey: string, options?: ContextOptions | null): Uint8Array {
   const plaintext = toBytes(data, 'data');
-  const { suite: suiteId, bytes: publicKey } = decodeKey(recipientPublicKey, 'enc-pub', PUBLIC_KEY_LENGTHS);
+  const { suite, bytes } = decodeKey(recipientPublicKey, 'enc-pub', PUBLIC_KEY_LENGTHS);
+  return sealWith(TYPE_SEALED, plaintext, suite, bytes, readContext(options), NO_SENDER);
+}
+
+export const suiteHash = (suite: number): CHash => SUITES[suite].hash;
+export const decodeRecipient = (recipientPublicKey: string) => decodeKey(recipientPublicKey, 'enc-pub', PUBLIC_KEY_LENGTHS);
+export { readContext };
+
+// `plaintext` is wiped. `sender` is empty for ordinary sealed data and the hash of the
+// sender's signing public key for signed and sealed data.
+export function sealWith(type: number, plaintext: Uint8Array, suiteId: number, publicKey: Uint8Array, context: Uint8Array, sender: Uint8Array): Uint8Array {
   const suite = SUITES[suiteId];
-  const context = readContext(options);
-  const header = makeHeader(TYPE_SEALED, suiteId);
+  const header = makeHeader(type, suiteId);
   // With an all-zero ML-KEM vector the post-quantum half would protect nothing.
   let vector = 0;
   for (let i = 0; i < suite.latticeVector; i++) vector |= publicKey[i];
@@ -104,7 +114,7 @@ export function seal(data: Uint8Array | string, recipientPublicKey: string, opti
     throw new PqkitError('an encryption public key was given, but it is not a valid key');
   }
   const { cipherText, sharedSecret } = encapsulated;
-  const { output, key, commitment } = deriveKeys(suite, sharedSecret, header, cipherText, publicKey, context);
+  const { output, key, commitment } = deriveKeys(suite, sharedSecret, header, cipherText, publicKey, context, sender);
   const body = chacha20poly1305(key, NONCE, concatBytes(header, context)).encrypt(plaintext);
   const sealed = concatBytes(header, cipherText, commitment, body);
   output.fill(0);
@@ -115,16 +125,35 @@ export function seal(data: Uint8Array | string, recipientPublicKey: string, opti
 }
 
 export function open(input: Uint8Array, secretKey: string, options?: ContextOptions | null): Uint8Array {
+  return openWith(TYPE_SEALED, input, secretKey, readContext(options), () => NO_SENDER, 0).plaintext;
+}
+
+export const OPEN_FAILED = 'could not open: wrong key, wrong context, or the data was changed';
+export const OPEN_SIGNED_FAILED = 'could not open: wrong key, wrong sender, wrong context, or the data was changed';
+
+// Returns the plaintext and the recipient's public key (derived from the secret key).
+// `senderFor` is given the suite of the blob and returns the sender binding for it.
+export function openWith(
+  type: number,
+  input: Uint8Array,
+  secretKey: string,
+  context: Uint8Array,
+  senderFor: (suite: number) => Uint8Array,
+  minimumPlaintext: number | ((suite: number) => number),
+): { plaintext: Uint8Array; publicKey: Uint8Array; suite: number } {
+  const what = type === TYPE_SIGNED_SEALED ? 'signed and sealed data' : 'sealed data';
+  const failed = type === TYPE_SIGNED_SEALED ? OPEN_SIGNED_FAILED : OPEN_FAILED;
   const sealed = copyBytes(input);
-  if (!sealed) throw new PqkitError('sealed data must be a Uint8Array');
+  if (!sealed) throw new PqkitError(`${what} must be a Uint8Array`);
   const { suite: suiteId, bytes: secret } = decodeKey(secretKey, 'enc-sec', SECRET_KEY_LENGTHS);
   const suite = SUITES[suiteId];
-  const context = readContext(options);
-  const sealedSuite = requireHeader(sealed, TYPE_SEALED, 'sealed data');
+  const sealedSuite = requireHeader(sealed, type, what);
   if (sealedSuite !== suiteId) {
     throw new PqkitError(`this data was sealed for a ${strengthOf(sealedSuite)}-strength key, but a ${strengthOf(suiteId)}-strength key was given`);
   }
-  if (sealed.length < HEADER_LENGTH + suite.ciphertext + COMMITMENT_LENGTH + TAG_LENGTH) throw new PqkitError('sealed data is cut short');
+  const sender = senderFor(suiteId);
+  const minimum = typeof minimumPlaintext === 'function' ? minimumPlaintext(suiteId) : minimumPlaintext;
+  if (sealed.length < HEADER_LENGTH + suite.ciphertext + COMMITMENT_LENGTH + minimum + TAG_LENGTH) throw new PqkitError(`${what} is cut short`);
   const header = sealed.subarray(0, HEADER_LENGTH);
   const kemCiphertext = sealed.subarray(HEADER_LENGTH, HEADER_LENGTH + suite.ciphertext);
   const commitment = sealed.subarray(HEADER_LENGTH + suite.ciphertext, HEADER_LENGTH + suite.ciphertext + COMMITMENT_LENGTH);
@@ -136,16 +165,17 @@ export function open(input: Uint8Array, secretKey: string, options?: ContextOpti
   let derived: ReturnType<typeof deriveKeys> | undefined;
   try {
     sharedSecret = suite.kem.decapsulate(kemCiphertext, secret);
-    derived = deriveKeys(suite, sharedSecret, header, kemCiphertext, suite.kem.getPublicKey(secret), context);
+    const publicKey = suite.kem.getPublicKey(secret);
+    derived = deriveKeys(suite, sharedSecret, header, kemCiphertext, publicKey, context, sender);
     const committed = sameBytes(derived.commitment, commitment);
     const plaintext = chacha20poly1305(derived.key, NONCE, concatBytes(header, context)).decrypt(body);
     if (!committed) {
       plaintext.fill(0);
       throw new PqkitError('commitment');
     }
-    return plaintext;
+    return { plaintext, publicKey, suite: suiteId };
   } catch {
-    throw new PqkitError('could not open: wrong key, wrong context, or the data was changed');
+    throw new PqkitError(failed);
   } finally {
     derived?.output.fill(0);
     sharedSecret?.fill(0);

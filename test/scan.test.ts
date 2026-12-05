@@ -453,3 +453,35 @@ describe('scan', () => {
     expect(scan(join(root, 'src', 'auth.ts')).findings.length).toBe(2);
   });
 });
+
+describe('SARIF output', () => {
+  it('is a SARIF 2.1.0 log with one rule per finding type and safe paths', async () => {
+    const { toSarif } = await import('../src/scan.js');
+    const text = 'crypto.publicEncrypt(key, data);\nconst token = jwt.sign(p, key, { algorithm: "RS256" });\ncrypto.publicEncrypt(key, more);';
+    const { findings } = scanText(text, 'src dir\\a#b.js');
+    const result = { root: '.', filesScanned: 1, skipped: { byType: 0, unread: [], folders: [] }, silenced: [], findings, quantumSafe: [], summary: { high: 2, medium: 1, low: 0 } };
+    const log = toSarif(result, '9.9.9') as any;
+    expect(log.version).toBe('2.1.0');
+    const run = log.runs[0];
+    expect(run.tool.driver).toMatchObject({ name: 'pqkit', version: '9.9.9' });
+    expect(run.tool.driver.rules.map((rule: any) => rule.id).sort()).toEqual(['jwt-algorithm', 'rsa-encryption']);
+    expect(run.results.length).toBe(3);
+    for (const entry of run.results) {
+      expect(run.tool.driver.rules[entry.ruleIndex].id).toBe(entry.ruleId);
+      expect(entry.locations[0].physicalLocation.artifactLocation.uri).toBe('src%20dir/a%23b.js');
+      expect(entry.locations[0].physicalLocation.region.startLine).toBeGreaterThan(0);
+    }
+    expect(run.results.find((entry: any) => entry.ruleId === 'rsa-encryption').level).toBe('error');
+    expect(run.results.find((entry: any) => entry.ruleId === 'jwt-algorithm').level).toBe('warning');
+    const prints = run.results.map((entry: any) => entry.partialFingerprints['pqkit/v1']);
+    expect(new Set(prints).size).toBe(3);
+    expect(JSON.stringify(log)).not.toContain('more);');
+  });
+
+  it('leaves out the line number for a file that could not be checked', async () => {
+    const { toSarif } = await import('../src/scan.js');
+    const finding = { rule: 'unchecked', kind: 'unchecked' as const, severity: 'high' as const, title: 'Could not be read', file: 'big.js', line: 0, excerpt: '' };
+    const log = toSarif({ root: '.', filesScanned: 0, skipped: { byType: 0, unread: [], folders: [] }, silenced: [], findings: [finding], quantumSafe: [], summary: { high: 1, medium: 0, low: 0 } }, '1') as any;
+    expect(log.runs[0].results[0].locations[0].physicalLocation.region).toBeUndefined();
+  });
+});

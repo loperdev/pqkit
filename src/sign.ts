@@ -80,6 +80,18 @@ function readContext(options: ContextOptions | null | undefined): Uint8Array {
   return context;
 }
 
+// The raw public key that belongs to a signing secret key.
+export function signerPublicKey(secretKey: string): { suite: number; publicKey: Uint8Array } {
+  const { suite, bytes: seeds } = decodeKey(secretKey, 'sig-sec', SECRET_KEY_LENGTHS);
+  const { publicKey, latticeSecret } = publicFromSeeds(SUITES[suite], seeds);
+  latticeSecret.fill(0);
+  seeds.fill(0);
+  return { suite, publicKey };
+}
+
+export const decodeSigner = (publicKey: string) => decodeKey(publicKey, 'sig-pub', PUBLIC_KEY_LENGTHS);
+export const signatureLengthOf = (suite: number): number => signatureLength(SUITES[suite]);
+
 export function sign(data: Uint8Array | string, secretKey: string, options?: ContextOptions | null): Uint8Array {
   const message = toBytes(data, 'data');
   const { suite: suiteId, bytes: seeds } = decodeKey(secretKey, 'sig-sec', SECRET_KEY_LENGTHS);

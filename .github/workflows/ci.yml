@@ -58,3 +58,38 @@ jobs:
       - run: npm audit --omit=dev --audit-level=low
       - run: npm run test:coverage
       - run: npm run test:browser
+
+  # Runs the published action the way another repository would.
+  action:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: report
+        uses: ./
+        with:
+          path: test/fixtures/action
+          upload: 'false'
+      - shell: bash
+        env:
+          FINDINGS: ${{ steps.report.outputs.findings }}
+        run: |
+          test "$FINDINGS" = "2"
+          grep -q '"rsa-encryption"' pqkit.sarif
+      - id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          path: test/fixtures/action
+          fail-on: high
+          upload: 'false'
+      - shell: bash
+        env:
+          OUTCOME: ${{ steps.gate.outcome }}
+        run: test "$OUTCOME" = "failure"
+

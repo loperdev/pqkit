@@ -1,19 +1,22 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto';
-import { closeSync, constants, copyFileSync, existsSync, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, copyFileSync, existsSync, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   PqkitError,
-  SEAL_OVERHEAD,
+  SIGNED_SEAL_OVERHEAD,
   generateEncryptionKeys,
   generateSigningKeys,
   inspect,
   open,
+  openSigned,
   seal,
+  sealSigned,
   sign,
   verify,
 } from './index.js';
+import { toSarif } from './sarif.js';
 import { KINDS, printable, redact, scan } from './scan.js';
 import type { Finding, Kind, Severity } from './scan.js';
 
@@ -42,7 +45,9 @@ ${bold('Keys')}
 
 ${bold('Files')}
   pqkit encrypt -r <public key> <file>  writes <file>.pqk
+      --sign-key <key file>             also sign it, so the reader knows it is from you
   pqkit decrypt -k <key file> <file>    restores the original file
+      --from <public key>               required for a signed file: the sender's public key
   pqkit sign -k <key file> <file>       writes <file>.sig
   pqkit verify -p <public key> <file>   checks <file>.sig
   pqkit inspect <file>                  shows which algorithms made a file
@@ -50,6 +55,7 @@ ${bold('Files')}
 ${bold('Migration')}
   pqkit scan [folder]                   find the old algorithms in a codebase
       --json                            machine-readable output
+      --sarif                           SARIF 2.1.0, for GitHub code scanning
       --all                             list every finding
       --fail-on <high|medium|low>       exit 1 at this severity or above (for CI)
 
@@ -305,6 +311,15 @@ function printList(lines: string[], showAll: boolean, limit: number): void {
   if (shown.length < lines.length) console.log(dim(`        ... and ${lines.length - shown.length} more (use --all)`));
 }
 
+function packageVersion(): string {
+  try {
+    const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+    return typeof version === 'string' ? version : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 // CI systems read some lines of a log as commands ("::error::" at the start of a line on
 // GitHub, "##vso[" anywhere on Azure). Text from scanned files must never form one.
 const inert = (text: string) => text.replace(/^(\s*):(?=:)/, '$1: ').replace(/##(?=\w*\[)/g, '# #');
@@ -393,7 +408,7 @@ function inspectFile(path: string): number {
     console.log(`${shown(path)} is not a pqkit file.`);
     return 1;
   }
-  console.log(`${shown(path)}\n  type        ${info.type === 'sealed' ? 'encrypted data' : 'signature'}\n  format      version ${info.version}, suite ${info.suite} (${info.strength} strength)\n  algorithms  ${info.algorithms}`);
+  console.log(`${shown(path)}\n  type        ${info.type === 'sealed' ? 'encrypted data' : info.type === 'signed-sealed' ? 'signed and encrypted data' : 'signature'}\n  format      version ${info.version}, suite ${info.suite} (${info.strength} strength)\n  algorithms  ${info.algorithms}`);
   if (info.algorithms === 'unknown') {
     console.log('  This copy of pqkit does not understand that version or suite.');
     return 1;
@@ -406,12 +421,12 @@ function inspectFile(path: string): number {
 // swap the trusted key or the output path without anyone noticing.
 const COMMANDS: Record<string, { options: string[]; names: [number, number] }> = {
   keygen: { options: ['out', 'force', 'high'], names: [1, 1] },
-  encrypt: { options: ['recipient', 'out', 'context', 'force'], names: [1, 1] },
-  decrypt: { options: ['key', 'out', 'context', 'force'], names: [1, 1] },
+  encrypt: { options: ['recipient', 'sign-key', 'out', 'context', 'force'], names: [1, 1] },
+  decrypt: { options: ['key', 'from', 'out', 'context', 'force'], names: [1, 1] },
   sign: { options: ['key', 'out', 'context', 'force'], names: [1, 1] },
   verify: { options: ['public', 'context'], names: [1, 2] },
   inspect: { options: [], names: [1, 1] },
-  scan: { options: ['json', 'all', 'fail-on'], names: [0, 1] },
+  scan: { options: ['json', 'sarif', 'all', 'fail-on'], names: [0, 1] },
 };
 
 function main(): number {
@@ -423,10 +438,13 @@ function main(): number {
       recipient: { type: 'string', short: 'r' },
       key: { type: 'string', short: 'k' },
       public: { type: 'string', short: 'p' },
+      'sign-key': { type: 'string' },
+      from: { type: 'string' },
       context: { type: 'string' },
       force: { type: 'boolean', default: false },
       high: { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
+      sarif: { type: 'boolean', default: false },
       all: { type: 'boolean', default: false },
       'fail-on': { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
@@ -479,7 +497,16 @@ function main(): number {
       const output = values.out ?? `${first}.pqk`;
       refuseOverwrite(output, first, values.recipient);
       checkTarget(output, force);
-      writeOutput(output, seal(readInput(first), publicKeyFrom(values.recipient, '-r'), options), force);
+      const recipient = publicKeyFrom(values.recipient, '-r');
+      const signKey = values['sign-key'];
+      if (signKey !== undefined) {
+        if (signKey === '' || KEY_TEXT.test(signKey)) throw new UsageError('--sign-key takes a file that holds your signing secret key, never the key itself.');
+        refuseOverwrite(output, first, signKey);
+        writeOutput(output, sealSigned(readInput(first), recipient, readKeyFile(signKey, '--sign-key'), options), force);
+        console.log(`${green('Signed and encrypted')} ${shown(first)} -> ${shown(output)}`);
+        return 0;
+      }
+      writeOutput(output, seal(readInput(first), recipient, options), force);
       console.log(`${green('Encrypted')} ${shown(first)} -> ${shown(output)}`);
       return 0;
     }
@@ -489,7 +516,20 @@ function main(): number {
       const output = values.out ?? (first.endsWith('.pqk') && !/(^|\/)\.pqk$/.test(first) ? first.slice(0, -4) : `${first}.out`);
       refuseOverwrite(output, first, values.key);
       checkTarget(output, force);
-      writeOutput(output, open(readInput(first, SEAL_OVERHEAD.high), secretKeyFrom(values.key), options), force, true);
+      const input = readInput(first, SIGNED_SEAL_OVERHEAD.high);
+      const signed = inspect(input)?.type === 'signed-sealed';
+      if (signed && values.from === undefined) {
+        throw new UsageError('This file is signed and encrypted. Give the sender\'s public key with --from, so the signature is checked.');
+      }
+      if (!signed && values.from !== undefined) {
+        throw new UsageError('--from was given, but this file is not signed. Decrypt it without --from, and do not trust who sent it.');
+      }
+      if (signed) {
+        writeOutput(output, openSigned(input, secretKeyFrom(values.key), publicKeyFrom(values.from, '--from'), options), force, true);
+        console.log(`${green('Decrypted')} ${shown(first)} -> ${shown(output)}, signed by the --from key`);
+        return 0;
+      }
+      writeOutput(output, open(input, secretKeyFrom(values.key), options), force, true);
       console.log(`${green('Decrypted')} ${shown(first)} -> ${shown(output)}`);
       return 0;
     }
@@ -522,9 +562,11 @@ function main(): number {
       if (!existsSync(target)) throw new UsageError(`No such folder: ${shown(target)}`);
       const failOn = values['fail-on'];
       if (failOn !== undefined && !['high', 'medium', 'low'].includes(failOn)) throw new UsageError('--fail-on takes high, medium or low.');
+      if (values.json && values.sarif) throw new UsageError('Choose one of --json and --sarif.');
       const started = performance.now();
       const result = scan(target);
       if (values.json) console.log(JSON.stringify(result, null, 2));
+      else if (values.sarif) console.log(JSON.stringify(toSarif(result, packageVersion()), null, 2));
       else printScan(result, values.all ?? false, ((performance.now() - started) / 1000).toFixed(2));
       const { high, medium, low } = result.summary;
       const failing = failOn === 'high' ? high : failOn === 'medium' ? high + medium : failOn === 'low' ? high + medium + low : 0;

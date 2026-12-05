@@ -37,6 +37,7 @@ try {
     check(strength + ': vector with context opens', pqkit.bytesToString(pqkit.open(pqkit.fromBase64Url(encryption.sealedWithContext), encryption.secretKey, { context: vectors.context })) === vectors.message);
     check(strength + ': vector verifies', pqkit.verify(pqkit.fromBase64Url(signing.signature), vectors.message, signing.publicKey) === true);
     check(strength + ': vector with context verifies', pqkit.verify(pqkit.fromBase64Url(signing.signatureWithContext), vectors.message, signing.publicKey, { context: vectors.context }) === true);
+    check(strength + ': signed and sealed vector opens', pqkit.bytesToString(pqkit.openSigned(pqkit.fromBase64Url(set.signedSealed.blobWithContext), encryption.secretKey, signing.publicKey, { context: vectors.context })) === vectors.message);
     const keys = pqkit.generateEncryptionKeys({ strength });
     const signer = pqkit.generateSigningKeys({ strength });
     const text = String.fromCharCode(0xfeff) + 'browser ' + String.fromCharCode(0x2713) + ' ' + strength;
@@ -48,6 +49,7 @@ try {
     check(strength + ': signature size', signature.length === pqkit.SIGNATURE_LENGTH[strength]);
   }
   for (const entry of reject.open) check('must not open, suite ' + entry.suite + ': ' + entry.why, refuses(() => pqkit.open(pqkit.fromBase64Url(entry.sealed), entry.secretKey, options(entry))));
+  for (const entry of reject.openSigned) check('must not open signed, suite ' + entry.suite + ': ' + entry.why, refuses(() => pqkit.openSigned(pqkit.fromBase64Url(entry.sealed), entry.secretKey, entry.senderPublicKey, options(entry))));
   for (const entry of reject.seal) check('must not seal, suite ' + entry.suite + ': ' + entry.why, refuses(() => pqkit.seal('x', entry.publicKey)));
   for (const entry of reject.verify) {
     let accepted = false;
