@@ -1,0 +1,455 @@
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { anyOf, requiredStrings } from '../src/prefilter.js';
+import { RULES } from '../src/rules.js';
+import { redact, scan, scanText } from '../src/scan.js';
+
+function rulesFor(line: string): string[] {
+  return scanText(line, 'x').findings.map((finding) => finding.rule);
+}
+
+describe('rules', () => {
+  const cases: [string, string][] = [
+    ["const out = crypto.publicEncrypt(key, data)", 'rsa-encryption'],
+    ["{ name: 'RSA-OAEP', hash: 'SHA-256' }", 'rsa-encryption'],
+    ["const ecdh = crypto.createECDH('prime256v1')", 'ecdh'],
+    ["await subtle.deriveBits({ name: 'ECDH', public: pk }, sk, 256)", 'ecdh'],
+    ["const shared = x25519.getSharedSecret(a, b)", 'ecdh'],
+    ["crypto.generateKeyPairSync('x25519')", 'kx-keygen'],
+    ["const dh = crypto.createDiffieHellman(2048)", 'diffie-hellman'],
+    ["ssl_ecdh_curve X25519:prime256v1;", 'tls-groups'],
+    ["RSA_public_encrypt(len, from, to, rsa, RSA_PKCS1_PADDING);", 'rsa-encryption'],
+    ["sodium.crypto_box_seal(message, publicKey)", 'sodium-box'],
+    ["KexAlgorithms curve25519-sha256", 'tls-groups-more'],
+    ["-----BEGIN RSA PRIVATE KEY-----", 'private-key'],
+    ["-----BEGIN CERTIFICATE-----", 'certificate'],
+    ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabc user@host", 'ssh-key'],
+    ["openssl genrsa -out key.pem 4096", 'openssl-keygen'],
+    ["jwt.sign(payload, key, { algorithm: 'RS256' })", 'jwt-algorithm'],
+    ["new SignJWT(claims).setProtectedHeader({ alg: \"ES256\" })", 'jwt-algorithm'],
+    ["crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })", 'signature-keygen'],
+    ["key = rsa.generate_private_key(public_exponent=65537, key_size=2048)", 'signature-keygen'],
+    ["const signer = crypto.createSign('RSA-SHA256')", 'classical-signing'],
+    ['import "crypto/ecdsa"', 'classical-library'],
+    ["import { secp256k1 } from '@noble/curves/secp256k1.js'", 'classical-library'],
+    ["const curve = 'secp256k1'", 'elliptic-curve'],
+    ["crypto.createCipheriv('aes-128-gcm', key, iv)", 'aes-128'],
+  ];
+
+  for (const [line, rule] of cases) {
+    it(`flags ${rule}: ${line.slice(0, 50)}`, () => {
+      expect(rulesFor(line)).toEqual([rule]);
+    });
+  }
+
+  it('leaves ordinary and already-safe code alone', () => {
+    for (const line of [
+      "const user = await db.user.findFirst({ where: { id } })",
+      "crypto.createCipheriv('aes-256-gcm', key, iv)",
+      "crypto.createHmac('sha256', secret).update(body).digest('hex')",
+      "const description = 'process 256 items'",
+      "jwt.sign(payload, secret, { algorithm: 'HS256' })",
+    ]) {
+      expect(rulesFor(line), line).toEqual([]);
+    }
+  });
+
+  it('counts quantum-safe code separately', () => {
+    const result = scanText("import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js'\nconst kem = ml_kem768.encapsulate(pk)", 'x');
+    expect(result.findings).toEqual([]);
+    expect(result.quantumSafe.map((hit) => hit.line)).toEqual([1, 2]);
+  });
+
+  it('does not let a quantum-safe word hide an old algorithm on the same line', () => {
+    for (const line of ["createECDH('secp256k1') // kyber768", "createECDH('secp256k1') /* ML-KEM-768 */", "createECDH(curve) // mlkem768x25519", 'ssl_ecdh_curve prime256v1; # TODO X25519MLKEM768']) {
+      const result = scanText(line, 'x');
+      expect(result.findings.length, line).toBe(1);
+      expect(result.quantumSafe.length, line).toBe(1);
+    }
+  });
+
+  it('finds old algorithms far along a very long line', () => {
+    for (const padding of [1900, 2100, 3795, 50_000]) {
+      const result = scanText(`const x = 1;${' '.repeat(padding)}createECDH('secp256k1')`, 'x');
+      expect(result.findings.map((f) => f.rule), `padding ${padding}`).toEqual(['ecdh']);
+      expect(result.findings[0].excerpt.length).toBeLessThanOrEqual(140);
+    }
+  });
+
+  it('stays fast on lines built to make the patterns backtrack', () => {
+    const started = performance.now();
+    scanText(`${'ssh-keygen -t '.repeat(70_000)}\n${'openssl genpkey -algorithm '.repeat(30_000)}\n${'Signature.getInstance("A'.repeat(40_000)}`, 'x');
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
+  it('neutralises terminal control and text-direction characters', () => {
+    const result = scanText("createECDH('secp256k1') \x1b[2K\x1b[1A\rNothing found. \u202Eevil", 'na\x1b[31mme\nHIGH fake.js');
+    const [finding] = result.findings;
+    expect(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e]/.test(finding.excerpt + finding.file)).toBe(false);
+    expect(finding.file).toBe('na\ufffd[31mme\ufffdHIGH fake.js');
+  });
+
+  it('never prints the rest of a line that holds key material', () => {
+    const [finding] = scanText('KEY="-----BEGIN PRIVATE KEY-----MIIEvQIBADANBgkqhkiG9w0BAQEFAASC"', '.env').findings;
+    expect(finding.excerpt).toBe('-----BEGIN PRIVATE KEY-----');
+  });
+
+  it('honours pqkit-ignore and counts each use', () => {
+    const result = scanText("const curve = 'secp256k1' // pqkit-ignore: wallet address format", 'x');
+    expect(result.findings).toEqual([]);
+    expect(result.silenced.map((f) => f.rule)).toEqual(['elliptic-curve']);
+    expect(scanText('const total = 1 // pqkit-ignore', 'x').silenced).toEqual([]);
+  });
+
+  it('does not let an unusual line break put code on an ignored line', () => {
+    for (const separator of ['\r', '\u2028', '\u2029', '\r\n']) {
+      const result = scanText(`// pqkit-ignore${separator}crypto.createECDH('secp256k1')`, 'x.js');
+      expect(result.findings.map((f) => f.rule), JSON.stringify(separator)).toEqual(['ecdh']);
+    }
+  });
+
+  it('never quotes secret key material', () => {
+    const secret = `pqkit-v1-enc-sec:${'AbCdEf0123'.repeat(5)}`;
+    const cases = [
+      `PQKIT_SECRET_KEY=${secret}`,
+      `const k = "${secret}"; createECDH('secp256k1')`,
+      '{"alg":"ECDH-ES","private_key":"-----BEGIN PRIVATE KEY-----\\nMIGHAgEAMBMGByqGSM49SECRETBODY"}',
+      `x${' '.repeat(3000)}${secret} 'RS256'`,
+      `KEY=${secret.slice(0, 30)}!AbCdEf0123AbCdEf0123 'RS256'`,
+    ];
+    for (const text of cases) {
+      const output = JSON.stringify(scanText(text, 'f'));
+      expect(output.includes('AbCdEf0123') || output.includes('SECRETBODY'), text.slice(0, 40)).toBe(false);
+    }
+    const pem = scanText('-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBecdsaSECRETBODY+ECDSA/abc\nAoGCCqGSM49AwEHoUQDQgAE\n-----END EC PRIVATE KEY-----\ncreateECDH("x")', 'k.pem');
+    expect(JSON.stringify(pem).includes('SECRETBODY')).toBe(false);
+    expect(pem.findings.map((f) => `${f.line}:${f.rule}:${f.excerpt}`)).toEqual(['1:private-key:-----BEGIN EC PRIVATE KEY-----', '2:elliptic-curve:[inside a private key]', '5:ecdh:createECDH("x")']);
+  });
+
+  it('keeps checking the rest of a line that holds a key header', () => {
+    const line = 'const banner = "-----BEGIN FOO PRIVATE KEY-----"; export const enc = (d) => crypto.publicEncrypt(pub, d);';
+    expect(scanText(line, 'x.js').findings.map((f) => f.rule)).toEqual(['rsa-encryption']);
+    const names = scanText('# -----BEGIN X PRIVATE KEY-----\nX25519\nsecp256r1\nECDSA', 'c.conf').findings;
+    expect(names.map((f) => `${f.line}:${f.severity}`)).toEqual(['1:medium', '2:high', '3:medium', '4:medium']);
+  });
+
+  it('never lets hiding a secret remove code from view', () => {
+    for (const line of [
+      'export const kx = (c) => /*pqkit-v1-enc-sec:*/crypto.createECDH(c);',
+      '/*pqkit-v1-sig-sec:*/crypto.publicEncrypt(key, data)',
+      '-----BEGIN PRIVATE KEY-----RSA/ECB/PKCS1Padding',
+      '-----BEGIN PRIVATE KEY-----createECDH("secp256k1")',
+      '-----BEGIN PRIVATE KEY----- X25519',
+    ]) {
+      expect(scanText(line, 'x.js').findings.map((f) => f.severity), line).toEqual(['high']);
+    }
+    const committed = scanText('export const KEY = "pqkit-v1-enc-sec:AbCdEf0123AbCdEf0123AbCdEf0123"', 'config.ts');
+    expect(committed.findings.map((f) => `${f.rule}:${f.excerpt}`)).toEqual(['pqkit-secret-key:pqkit-v1-enc-sec:']);
+  });
+
+  it('is not fooled by unusual blank characters on a long line', () => {
+    for (const blank of ['\f', '\v', '\u00a0', '\u3000']) {
+      for (const offset of [1700, 1790, 1850, 1990]) {
+        const line = `${'a'.repeat(offset)} createECDH${blank.repeat(300)}(curveName)`;
+        expect(scanText(line, 'x.js').findings.length, `${JSON.stringify(blank)} at ${offset}`).toBe(1);
+      }
+    }
+  });
+
+  it('hides passwords in URLs and passphrases on key commands', () => {
+    for (const line of ["redis://:SECRETBODY@host # 'RS256'", "postgres://app:p@SECRETBODY@db 'RS256'", 'ssh-keygen -N "SECRETBODY" -f id -t rsa']) {
+      const result = scanText(line, 'x');
+      expect(result.findings.length, line).toBe(1);
+      expect(JSON.stringify(result), line).not.toContain('SECRETBODY');
+    }
+  });
+
+  it('hides long tokens before cutting an excerpt, and leaves no key text behind', () => {
+    const secrets = ['9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c', '12345678901234567890123456789012345', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ', 'redis://u:pa/ss@wordSECRETBODY@host'];
+    for (const secret of secrets) {
+      for (const line of [`const k = "${secret}"; crypto.createECDH('secp256k1')`, `crypto.createECDH('secp256k1') // ${secret}`, `${'x '.repeat(30)}${secret} createECDH('p') ${secret}`]) {
+        const result = scanText(line, 'x.js');
+        expect(result.findings.length, line).toBe(1);
+        for (let i = 0; i + 16 <= secret.length; i++) expect(JSON.stringify(result), line).not.toContain(secret.slice(i, i + 16));
+      }
+    }
+    scanText('-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n8jTA2EUGxKKup/3I9j+lb08=\n-----END PRIVATE KEY-----', 'k.pem');
+    expect((RegExp as unknown as { input: string }).input).toBe('');
+    redact('pqkit-v1-enc-sec:AbCdEf0123');
+    expect((RegExp as unknown as { input: string }).input).toBe('');
+  });
+
+  it('reports the most severe finding on a very long line', () => {
+    const line = `const alg="RS256";/*${'x'.repeat(2100)}*/crypto.publicEncrypt(key,data);`;
+    expect(scanText(line, 'x.js').findings.map((f) => f.severity)).toEqual(['high']);
+    const padded = `${'a'.repeat(1790)} publicEncrypt${' '.repeat(250)}(key,data)`;
+    expect(scanText(padded, 'x.js').findings.map((f) => f.rule)).toEqual(['rsa-encryption']);
+  });
+
+  it('only honours pqkit-ignore when it stands alone', () => {
+    for (const line of ['crypto.publicEncrypt(k, d); // see https://x.test/pqkit-ignore-faq', "import './pqkit-ignore.js'; createECDH('x')", 'const my_pqkit-ignored = createECDH("x")']) {
+      expect(scanText(line, 'x').findings.length, line).toBe(1);
+    }
+    expect(scanText('createECDH("x") /* pqkit-ignore: legacy peer */', 'x').silenced.length).toBe(1);
+  });
+
+  it('hides credentials that share a line with a finding', () => {
+    const cases = [
+      '-----BEGIN PGP PRIVATE KEY BLOCK----- lQOYBGSECRETBODYx25519',
+      '-----begin private key-----\\nMIISECRETBODYabc',
+      '{"kty":"EC","crv":"P-256","d":"870MB6gfuTJ4HtUnUvYMyJprSECRETBODY5QyK2Ic"}',
+      "jwt.sign(p, 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYSECRETBODY', { algorithm: 'RS256' })",
+      'DATABASE_URL=postgres://admin:SECRETBODY@db.internal/app # kyber ECDH-ES',
+    ];
+    for (const text of cases) {
+      const result = scanText(text, 'f');
+      expect(result.findings.length + result.quantumSafe.length, text).toBeGreaterThan(0);
+      expect(JSON.stringify(result), text).not.toContain('SECRETBODY');
+    }
+  });
+
+  it('stays fast on lines built to make a rule backtrack', () => {
+    const started = performance.now();
+    scanText('ssh-keygen -t '.repeat(1_400_000), 'x.js');
+    scanText(`openssl genpkey ${'-algorithm '.repeat(100_000)}`, 'x.sh');
+    expect(performance.now() - started).toBeLessThan(4000);
+  });
+
+  it('cannot be switched off by a fake key header', () => {
+    const result = scanText('// -----BEGIN PRIVATE KEY-----\ncrypto.createECDH("secp256k1")\nconst a = jwt.sign(p, k, { algorithm: "RS256" })', 'x.js');
+    expect(result.findings.map((f) => f.line)).toEqual([1, 2, 3]);
+  });
+
+  it('covers common key-exchange code in several languages', () => {
+    for (const line of [
+      'const box = nacl.box(message, nonce, theirPublicKey, mySecretKey)',
+      'sodium.crypto_box_seal(message, publicKey)',
+      'crypto_kx_client_session_keys(rx, tx, client_pk, client_sk, server_pk)',
+      'shared, err := curve25519.X25519(priv, pub)',
+      'let shared = secret.diffie_hellman(&their_public);',
+      'let enc = pub_key.encrypt(&mut rng, Pkcs1v15Encrypt, data)?;',
+      'RSA_public_encrypt(len, from, to, rsa, RSA_PKCS1_PADDING);',
+      'EVP_PKEY_derive(ctx, secret, &secret_len);',
+      'openssl_public_encrypt($data, $encrypted, $publicKey);',
+      'ciphertext = public_key.encrypt(message, padding.PKCS1v15())',
+      'ssl_ciphers ECDHE-RSA-AES256-GCM-SHA384;',
+      'KexAlgorithms curve25519-sha256',
+      "import { x25519 } from '@noble/curves/ed25519.js'",
+      "  'x25519',",
+    ]) {
+      expect(scanText(line, 'x').findings.map((f) => f.severity), line).toEqual(['high']);
+    }
+    expect(scanText('const hybrid = ml_kem768_x25519.encapsulate(pk) // X25519MLKEM768', 'x').findings).toEqual([]);
+  });
+
+  it('survives a file with a very large number of findings', () => {
+    const result = scanText('"P-256"\n'.repeat(200_000), 'x');
+    expect(result.findings.length).toBe(1001);
+    expect(result.findings[1000].title).toBe('199000 more findings in this file are not listed');
+    expect(result.findings[1000].severity).toBe('high');
+  });
+
+  it('does not list ordinary words as post-quantum, or report a hybrid-only setting', () => {
+    for (const line of ["const user = 'kyberpunk'", 'class SkyberClient {}', '// TODO: migrate to ML-KEM', 'const disabled = !config.mlkem', "import x from 'pqkit-fake'"]) {
+      expect(scanText(line, 'x').quantumSafe, line).toEqual([]);
+    }
+    for (const line of ['ssl_ecdh_curve X25519MLKEM768;', 'CurvePreferences: []tls.CurveID{tls.X25519MLKEM768}', 'KexAlgorithms mlkem768x25519-sha256', 'KexAlgorithms sntrup761x25519-sha512@openssh.com']) {
+      expect(scanText(line, 'x').findings, line).toEqual([]);
+    }
+    for (const line of ['ssl_ecdh_curve X25519MLKEM768:X25519;', 'KexAlgorithms mlkem768x25519-sha256,curve25519-sha256']) {
+      expect(scanText(line, 'x').findings.map((f) => f.severity), line).toEqual(['high']);
+    }
+  });
+
+  it('finds code written with escapes, comments between tokens, or split across lines', () => {
+    for (const text of [
+      "crypto.generateKeyPairSync('\\u0072sa', { modulusLength: 2048 })",
+      "jwt.sign(p, k, { algorithm: '\\x52S256' })",
+      "crypto.createECDH/* pick */('secp256k1')",
+      "crypto.generateKeyPairSync(\n  'rsa', { modulusLength: 2048 })",
+      'const dh = crypto\n  .createECDH(curve)',
+    ]) {
+      expect(scanText(text, 'x.js').findings.length, text).toBeGreaterThan(0);
+    }
+  });
+
+  it('finds common usages outside JavaScript', () => {
+    const lines = [
+      'priv, _ := ecdh.P256().GenerateKey(rand.Reader)',
+      'plain, err := rsa.DecryptOAEP(sha256.New(), rand.Reader, priv, ct, nil)',
+      'using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);',
+      'let shared = try privateKey.sharedSecretFromKeyAgreement(with: peer)',
+      '$shared = sodium_crypto_box_keypair();',
+      'OPENSSL_PUBLIC_ENCRYPT($data, $out, $key);',
+      'EVP_PKEY_derive_init(ctx);',
+      'KeyAgreement ka = KeyAgreement.getInstance("XDH");',
+      'let secret = EphemeralSecret::random(&mut OsRng);',
+    ];
+    for (const line of lines) expect(scanText(line, 'x').findings.map((f) => f.severity), line).toEqual(['high']);
+    expect(scanText('::error file=a::x25519', '::stop-commands::t.js').findings.length).toBe(1);
+    // The same padding name is used for signing, which is not key exchange.
+    expect(scanText('signature = key.sign(msg, padding.PKCS1v15(), self.hash_alg())', 'x.py').findings.map((f) => f.kind)).not.toContain('key-exchange');
+    expect(scanText('ct = key.encrypt(msg, padding.PKCS1v15())', 'x.py').findings.map((f) => f.severity)).toEqual(['high']);
+  });
+});
+
+describe('corpus', () => {
+  const corpus = JSON.parse(readFileSync(new URL('./scan-corpus.json', import.meta.url), 'utf8'));
+
+  it('still finds every usage it found before, at the same severity', () => {
+    const lost = corpus.found.filter((entry: { line: string; severity: string }) => scanText(entry.line, 'x').findings[0]?.severity !== entry.severity);
+    expect(lost).toEqual([]);
+    expect(corpus.found.length).toBeGreaterThan(575);
+  });
+
+  it('still leaves harmless lines alone', () => {
+    expect(corpus.clean.filter((line: string) => scanText(line, 'x').findings.length > 0)).toEqual([]);
+  });
+
+  // The quick first check may only skip lines that no rule could match.
+  it('never skips a line that a rule matches', () => {
+    const lines: string[] = [...corpus.found.map((entry: { line: string }) => entry.line), ...corpus.missed.map((entry: { line: string }) => entry.line), ...corpus.clean, ...corpus.noisy];
+    for (const file of ['scan.test.ts', 'attack.test.ts']) lines.push(...readFileSync(new URL(`./${file}`, import.meta.url), 'utf8').split('\n'));
+    let matches = 0;
+    for (const rule of RULES) {
+      const strings = requiredStrings(rule.pattern);
+      expect(strings, rule.id).not.toBeNull();
+      const quick = anyOf(strings as string[]);
+      for (const line of lines) {
+        const match = rule.pattern.exec(line);
+        if (!match) continue;
+        matches++;
+        expect(quick.test(match[0]), `${rule.id}: ${match[0]}`).toBe(true);
+      }
+    }
+    expect(matches).toBeGreaterThan(700);
+  });
+
+  it('works out the strings a pattern cannot match without', () => {
+    expect(requiredStrings(/\bcfssl\s+gencert\b/)).toEqual(['gencert']);
+    expect(requiredStrings(/ab+c|x(?:yz|uvw)?q|(?<!n)(?:one|two)\d{2}/)).toBeNull();
+    expect(requiredStrings(/abc?d+e|(?:one|two)\.three/)?.sort()).toEqual(['.three', 'ab'].sort());
+    expect(requiredStrings(/(?=look)(?:left|right)\s*\(/)?.sort()).toEqual(['left', 'right']);
+    expect(requiredStrings(/a[bc]*d/)).toBeNull();
+  });
+});
+
+describe('scan', () => {
+  let root: string;
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'pqkit-scan-'));
+    mkdirSync(join(root, 'src'));
+    mkdirSync(join(root, 'node_modules', 'dep'), { recursive: true });
+    writeFileSync(join(root, 'src', 'auth.ts'), "jwt.sign(p, k, { algorithm: 'RS256' })\nconst e = createECDH('secp256k1')\n");
+    writeFileSync(join(root, 'src', 'safe.ts'), "import { seal } from 'pqkit'\n");
+    writeFileSync(join(root, 'node_modules', 'dep', 'index.js'), "createECDH('secp256k1')\n");
+    writeFileSync(join(root, 'README.md'), 'We use RS256 and ECDH.\n');
+    writeFileSync(join(root, 'package-lock.json'), '{"x":"RS256"}\n');
+    writeFileSync(join(root, 'blob.dat'), Buffer.from([0x52, 0x53, 0x00, 0x32, 0x35, 0x36]));
+    writeFileSync(join(root, 'bundle.js'), `${"'RS256';".repeat(400)}\n`);
+    writeFileSync(join(root, 'script.ps1'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("$alg = 'ES256'\n", 'utf16le')]));
+    writeFileSync(join(root, 'huge.dat'), `createECDH('secp256k1')\n${'// pad\n'.repeat(160_000)}`);
+    writeFileSync(join(root, 'nul.js'), "// \0\ncrypto.createECDH('secp256k1')\n");
+    writeFileSync(join(root, 'bare16.ts'), Buffer.from("const alg = 'ES384'\n", 'utf16le'));
+    mkdirSync(join(root, 'build'));
+    writeFileSync(join(root, 'build', 'out.js'), "createECDH('secp256k1')\n");
+    writeFileSync(join(root, 'app.min.js'), "createECDH('secp256k1')\n");
+    writeFileSync(join(root, 'outside.js'), '// placeholder\n');
+    symlinkSync('/etc/hosts', join(root, 'src', 'link.js'));
+    symlinkSync(tmpdir(), join(root, 'src', 'linkdir'));
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it('reads source files whatever their encoding, and skips dependencies, docs and lockfiles', () => {
+    const result = scan(root);
+    expect(result.findings.map((f) => `${f.file}:${f.line}:${f.rule}:${f.severity}`)).toEqual([
+      'huge.dat:1:ecdh:high',
+      'nul.js:2:ecdh:high',
+      'src/auth.ts:2:ecdh:high',
+      'bare16.ts:1:jwt-algorithm:medium',
+      'bundle.js:1:jwt-algorithm:medium',
+      'script.ps1:1:jwt-algorithm:medium',
+      'src/auth.ts:1:jwt-algorithm:medium',
+    ]);
+    expect(result.summary).toEqual({ high: 3, medium: 4, low: 0 });
+    expect(result.quantumSafe).toEqual([{ file: 'src/safe.ts', line: 1, excerpt: "import { seal } from 'pqkit'" }]);
+    expect(result.filesScanned).toBe(9);
+  });
+
+  it('says what it did not read', () => {
+    const { skipped } = scan(root);
+    expect(skipped.unread).toEqual([{ file: 'src/link.js', reason: 'symbolic link' }, { file: 'src/linkdir', reason: 'symbolic link' }]);
+    expect(skipped.folders).toEqual(['build', 'node_modules']);
+    expect(skipped.byType).toBe(3);
+  });
+
+  it('reports a source file it could not read as a finding, so a gate cannot pass on it', () => {
+    const result = scan(join(root, 'huge.dat'), { maxFileBytes: 10 });
+    expect(result.findings.length).toBeGreaterThan(0);
+    writeFileSync(join(root, 'giant.js'), Buffer.alloc(20_000_001, 0x20));
+    const blocked = scan(root);
+    rmSync(join(root, 'giant.js'));
+    expect(blocked.findings[0]).toMatchObject({ file: 'giant.js', rule: 'unread-source', severity: 'high' });
+  });
+
+  it('reads UTF-32 files and UTF-16 files that start with non-Latin text', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'pqkit-wide-'));
+    try {
+      const text = `// ${'\u4e2d\u6587\u6ce8\u91ca'.repeat(1200)}\nconst dh = crypto.createECDH('secp256k1');\n`;
+      writeFileSync(join(folder, 'cjk16.js'), Buffer.from(text, 'utf16le'));
+      const wide = Buffer.alloc(4 + text.length * 4);
+      wide.writeUInt32LE(0xfeff, 0);
+      for (let i = 0; i < text.length; i++) wide.writeUInt32LE(text.charCodeAt(i), 4 + i * 4);
+      writeFileSync(join(folder, 'utf32.js'), wide);
+      const files = scan(folder).findings.filter((f) => f.severity === 'high').map((f) => f.file);
+      expect(files).toEqual(['cjk16.js', 'utf32.js']);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('does not let a zero byte or an unusual file type hide code', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'pqkit-types-'));
+    for (const name of ['Rakefile', 'deploy', 'view.erb', 'page.jsp', 'main.tfvars']) writeFileSync(join(folder, name), "\0\nopenssl genrsa -out key.pem 2048\n");
+    writeFileSync(join(folder, 'notebook.ipynb'), `"PKCS1_OAEP"\n${'x'.repeat(1_200_000)}`);
+    writeFileSync(join(folder, 'mixed.php'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("openssl_public_encrypt($a, $b, $c);\n")]));
+    writeFileSync(join(folder, 'big.dat'), Buffer.alloc(300, 0));
+    writeFileSync(join(folder, 'big.groovy'), Buffer.alloc(300, 0x20));
+    const result = scan(folder, { maxFileBytes: 2_000_000 });
+    expect(result.findings.map((f) => f.file).sort()).toEqual(['Rakefile', 'deploy', 'main.tfvars', 'mixed.php', 'notebook.ipynb', 'page.jsp', 'view.erb']);
+    const small = scan(folder, { maxFileBytes: 200 });
+    expect(small.findings.filter((f) => f.rule === 'unread-source').map((f) => f.file)).toEqual(expect.arrayContaining(['big.groovy', 'big.dat']));
+    rmSync(folder, { recursive: true });
+  });
+
+  it('reports a folder it cannot open as unchecked', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'pqkit-locked-'));
+    mkdirSync(join(folder, 'sub'));
+    writeFileSync(join(folder, 'sub', 'a.js'), "createECDH('x')\n");
+    chmodSync(join(folder, 'sub'), 0o000);
+    const result = scan(folder);
+    chmodSync(join(folder, 'sub'), 0o755);
+    rmSync(folder, { recursive: true });
+    expect(result.findings).toMatchObject([{ file: 'sub/', rule: 'unread-source', severity: 'high' }]);
+  });
+
+  it('scans a file given through a symbolic link', () => {
+    symlinkSync(join(root, 'src', 'auth.ts'), join(root, 'direct-link.ts'));
+    expect(scan(join(root, 'direct-link.ts')).findings.length).toBe(2);
+    rmSync(join(root, 'direct-link.ts'));
+  });
+
+  it('never follows symbolic links', () => {
+    const result = scan(root);
+    expect(result.findings.some((f) => f.file.includes('link'))).toBe(false);
+    expect(result.quantumSafe.some((f) => f.file.includes('link'))).toBe(false);
+  });
+
+  it('scans a single file', () => {
+    expect(scan(join(root, 'src', 'auth.ts')).findings.length).toBe(2);
+  });
+});

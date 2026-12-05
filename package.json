@@ -1,0 +1,74 @@
+{
+  "name": "pqkit",
+  "version": "0.1.0",
+  "description": "Quantum-safe encryption and signatures in a few lines, plus a scanner that finds the old algorithms in a codebase.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "scan": [
+        "./dist/scan.d.ts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./scan": {
+      "types": "./dist/scan.d.ts",
+      "default": "./dist/scan.js"
+    }
+  },
+  "bin": {
+    "pqkit": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "SPEC.md",
+    "test/vectors.json",
+    "test/reject.json",
+    "test/kat",
+    "test/interop.test.ts"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.include='src/**' --coverage.exclude='src/cli.ts'",
+    "bench": "npm run build && node bench/run.mjs",
+    "test:browser": "npm run build && node scripts/browser-test.mjs",
+    "check:package": "npm run build && npx --yes publint@0.3.25 && npx --yes @arethetypeswrong/cli@0.18.5 --pack . --profile esm-only",
+    "prepack": "npm run build"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "keywords": [
+    "post-quantum",
+    "pqc",
+    "ml-kem",
+    "ml-dsa",
+    "x-wing",
+    "hybrid",
+    "encryption",
+    "signatures"
+  ],
+  "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.7.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "4.11.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

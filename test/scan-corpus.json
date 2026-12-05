@@ -1,0 +1,3184 @@
+{
+ "note": "One-line usages of classical public-key cryptography in twelve languages, written from memory of each API during attack testing. Lines in found must stay found at the severity given, and lines in clean must stay without findings. The lists missed and noisy record known gaps and may only shrink.",
+ "found": [
+  {
+   "lang": "js",
+   "line": "const enc = crypto.publicEncrypt({ key: pub, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING }, buf);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const dec = crypto.privateDecrypt(privateKey, ciphertext);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const ecdh = crypto.createECDH('secp256k1');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const secret = alice.computeSecret(bobPublicKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const dh = crypto.createDiffieHellman(2048);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const group = crypto.getDiffieHellman('modp14');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const group = crypto.createDiffieHellmanGroup('modp15');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const shared = crypto.diffieHellman({ privateKey, publicKey });",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const { publicKey, privateKey } = crypto.generateKeyPairSync('x25519');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "crypto.generateKeyPair('x448', {}, cb);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "crypto.generateKeyPair(\"dh\", { group: \"modp14\" }, cb);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const key = await crypto.subtle.generateKey({ name: \"ECDH\", namedCurve: \"P-256\" }, true, [\"deriveBits\"]);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: peer }, priv, 256);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const k = await subtle.deriveKey({ name: \"X25519\", public: pub }, priv, aes, false, [\"encrypt\"]);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveKey']);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "await crypto.subtle.encrypt({ name: \"RSA-OAEP\" }, publicKey, data);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const algo = { name: 'RSA-OAEP', modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const jwe = await new jose.CompactEncrypt(pt).setProtectedHeader({ alg: 'RSA-OAEP-256', enc: 'A256GCM' }).encrypt(pub);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": ".setProtectedHeader({ alg: 'ECDH-ES+A256KW', enc: 'A256GCM' })",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": ".setProtectedHeader({ alg: \"ECDH-ES\", enc: \"A256GCM\" })",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const { publicKey, privateKey } = await jose.generateKeyPair('ECDH-ES');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const { publicKey } = await jose.generateKeyPair('RSA-OAEP-256');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const encrypted = publicKey.encrypt(bytes, 'RSA-OAEP');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const encrypted = forge.pki.publicKeyFromPem(pem).encrypt(bytes, 'RSAES-PKCS1-V1_5');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const kp = forge.pki.rsa.generateKeyPair({ bits: 2048, e: 0x10001 });",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const decrypted = privateKey.decrypt(encrypted, 'RSA-OAEP', { md: forge.md.sha256.create() });",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const shared = key1.derive(key2.getPublic());",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const box = nacl.box(msg, nonce, theirPublicKey, mySecretKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const keyPair = nacl.box.keyPair();",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const k = nacl.box.before(theirPublicKey, mySecretKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const q = nacl.scalarMult(n, p);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const pk = nacl.scalarMult.base(sk);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const ct = sodium.crypto_box_seal(message, recipientPk);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const ct = sodium.crypto_box_easy(msg, nonce, pk, sk);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const { publicKey, privateKey } = sodium.crypto_kx_keypair();",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const { sharedRx, sharedTx } = sodium.crypto_kx_client_session_keys(cpk, csk, spk);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const q = sodium.crypto_scalarmult(sk, pk);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "import { x25519 } from '@noble/curves/ed25519';",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const shared = x25519.getSharedSecret(priv, pub);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const shared = secp256k1.getSharedSecret(privA, pubB);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const shared = p256.getSharedSecret(a, b);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const pub = x25519.getPublicKey(priv);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "import { x448 } from '@noble/curves/ed448';",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const server = tls.createServer({ ecdhCurve: 'prime256v1', key, cert });",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const key = new NodeRSA({ b: 2048 }); const enc = key.encrypt(text, 'base64');",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const encrypted = new JSEncrypt().encrypt(text);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const out = crypto.publicEncrypt({ key, padding: crypto.constants.RSA_PKCS1_PADDING }, data);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const pt = crypto.privateDecrypt({ key: priv, oaepHash: 'sha256' }, ct);",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "import * as ecies from 'eciesjs';",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const ct = eccrypto.encrypt(publicKey, Buffer.from(msg));",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const suite = new CipherSuite({ kem: KemId.DhkemX25519HkdfSha256, kdf: KdfId.HkdfSha256, aead: AeadId.Aes128Gcm });",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const kem = new DhkemP256HkdfSha256();",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "ciphers: 'ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384',",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const sign = crypto.createSign('RSA-SHA256');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const verify = crypto.createVerify('SHA256');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const sig = crypto.sign('sha256', data, privateKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const ok = crypto.verify(null, data, publicKey, signature);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "crypto.generateKeyPairSync('rsa', { modulusLength: 4096 });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "crypto.generateKeyPairSync('ec', { namedCurve: 'P-384' });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "crypto.generateKeyPairSync('ed25519');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "crypto.generateKeyPair('rsa-pss', { modulusLength: 2048 }, cb);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, data);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, data);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "await crypto.subtle.importKey('spki', der, { name: 'RSA-PSS', hash: 'SHA-256' }, false, ['verify']);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const token = jwt.sign(payload, privateKey, { algorithm: 'RS256' });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "jwt.verify(token, publicKey, { algorithms: ['ES256', 'ES384'] });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const jws = await new jose.SignJWT(claims).setProtectedHeader({ alg: 'PS256' }).sign(key);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const { publicKey, privateKey } = await jose.generateKeyPair('EdDSA');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const key = await jose.importPKCS8(pem, 'ES256');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const EC = require('elliptic').ec; const ec = new EC('secp256k1');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const ec = new EC('p256');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const ec = new EdDSA('ed25519');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const sig = nacl.sign.detached(msg, secretKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const kp = nacl.sign.keyPair();",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const sig = sodium.crypto_sign_detached(msg, sk);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const kp = sodium.crypto_sign_keypair();",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "import { secp256k1 } from '@noble/curves/secp256k1';",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "import { ed25519 } from '@noble/curves/ed25519';",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "import * as ed from '@noble/ed25519';",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "import { p256 } from '@noble/curves/p256';",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "import { p256 } from '@noble/curves/nist.js';",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const sig = secp256k1.sign(msgHash, privKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const sig = await ed.signAsync(message, privKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const cert = forge.pki.createCertificate();",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const sig = new KJUR.crypto.Signature({ alg: 'SHA256withRSA' });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const sig = new KJUR.crypto.Signature({ alg: 'SHA256withECDSA' });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const key = new NodeRSA({ b: 512 });",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const wallet = ethers.Wallet.createRandom();",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "{ \"kty\": \"RSA\", \"n\": \"0vx7agoebGcQ\", \"e\": \"AQAB\" }",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const jwk = { kty: 'EC', crv: 'P-256', x, y };",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const jwk = { kty: 'OKP', crv: 'Ed25519', x };",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const jwk = { kty: 'OKP', crv: 'X25519', x };",
+   "severity": "high"
+  },
+  {
+   "lang": "js",
+   "line": "const signer = crypto.createSign('ecdsa-with-SHA256');",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const keys = await openpgp.generateKey({ type: 'rsa', rsaBits: 4096, userIDs });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const keys = await openpgp.generateKey({ type: 'ecc', curve: 'curve25519', userIDs });",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const key = await window.crypto.subtle.generateKey({ name: \"RSASSA-PKCS1-v1_5\", modulusLength: 2048, publicExponent, hash: \"SHA-256\" }, true, [\"sign\"]);",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "const kp = Keypair.generate(); // solana ed25519",
+   "severity": "medium"
+  },
+  {
+   "lang": "js",
+   "line": "secureOptions, sigalgs: 'ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256',",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from cryptography.hazmat.primitives.asymmetric import rsa, padding",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "ciphertext = public_key.encrypt(message, padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None))",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "plaintext = private_key.decrypt(ct, padding.PKCS1v15())",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "shared_key = private_key.exchange(ec.ECDH(), peer_public_key)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "private_key = X25519PrivateKey.generate()",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "private_key = X448PrivateKey.generate()",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "parameters = dh.generate_parameters(generator=2, key_size=2048)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from cryptography.hazmat.primitives.asymmetric import dh",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "pn = dh.DHParameterNumbers(p, g)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.Cipher import PKCS1_OAEP",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "cipher = PKCS1_OAEP.new(key)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.Cipher import PKCS1_v1_5",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "cipher = PKCS1_v1_5.new(rsa_key)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.Protocol.DH import key_agreement",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from nacl.public import PrivateKey, PublicKey, Box",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "box = Box(sk_alice, pk_bob)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "sealed = SealedBox(public_key).encrypt(msg)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "from nacl.public import SealedBox",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "shared = nacl.bindings.crypto_scalarmult(sk, pk)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "ct = nacl.bindings.crypto_box_seal(msg, pk)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "crypto = rsa.encrypt(message, pub_key)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "(pubkey, privkey) = rsa.newkeys(2048)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "ctx.set_ecdh_curve('prime256v1')",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "ctx.set_ciphers('ECDHE-RSA-AES256-GCM-SHA384')",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "token = jwe.encrypt(payload, key, algorithm='RSA-OAEP', encryption='A256GCM')",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "key = jwk.JWK.generate(kty='OKP', crv='X25519')",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "enc = M2Crypto.RSA.load_pub_key('pub.pem').public_encrypt(msg, M2Crypto.RSA.pkcs1_oaep_padding)",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "shared_secret = ecdh.generate_sharedsecret_bytes()",
+   "severity": "high"
+  },
+  {
+   "lang": "py",
+   "line": "private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "private_key = ec.generate_private_key(ec.SECP256R1())",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = ec.generate_private_key(ec.SECP384R1(), default_backend())",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "signature = private_key.sign(data, ec.ECDSA(hashes.SHA256()))",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "signature = private_key.sign(message, padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH), hashes.SHA256())",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "private_key = Ed25519PrivateKey.generate()",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from cryptography.hazmat.primitives.asymmetric import ec",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "private_key = dsa.generate_private_key(key_size=2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.PublicKey import RSA",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = RSA.generate(2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = ECC.generate(curve='P-256')",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.PublicKey import ECC",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.Signature import pkcs1_15",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "signature = pkcs1_15.new(key).sign(h)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.Signature import DSS",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "signer = DSS.new(key, 'fips-186-3')",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from Crypto.Signature import pss",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from nacl.signing import SigningKey",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "signing_key = SigningKey.generate()",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "encoded = jwt.encode(payload, private_key, algorithm=\"RS256\")",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "jwt.decode(token, public_key, algorithms=[\"ES256\"])",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "jwt.encode({\"some\": \"payload\"}, key, algorithm=\"EdDSA\")",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "sk = ecdsa.SigningKey.generate(curve=ecdsa.SECP256k1)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "from ecdsa import SigningKey, NIST256p",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "vk = VerifyingKey.from_string(pub, curve=NIST384p)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = paramiko.RSAKey.generate(4096)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = paramiko.Ed25519Key.from_private_key_file(path)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = paramiko.ECDSAKey.generate()",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "signature = rsa.sign(message, privkey, 'SHA-256')",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "pkey = OpenSSL.crypto.PKey(); pkey.generate_key(OpenSSL.crypto.TYPE_RSA, 2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key.generate_key(crypto.TYPE_RSA, 4096)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "public_key.verify(signature, data, padding.PKCS1v15(), hashes.SHA256())",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = jwk.JWK.generate(kty='RSA', size=2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "py",
+   "line": "key = jwk.JWK.generate(kty='EC', crv='P-256')",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "import \"crypto/ecdh\"",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "priv, err := ecdh.X25519().GenerateKey(rand.Reader)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "priv, err := ecdh.P256().GenerateKey(rand.Reader)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "secret, err := priv.ECDH(peerPub)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "ct, err := rsa.EncryptOAEP(sha256.New(), rand.Reader, pub, msg, nil)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "ct, err := rsa.EncryptPKCS1v15(rand.Reader, pub, msg)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "pt, err := rsa.DecryptOAEP(sha256.New(), rand.Reader, priv, ct, nil)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "pt, err := rsa.DecryptPKCS1v15(rand.Reader, priv, ct)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "pt, err := priv.Decrypt(nil, ct, &rsa.OAEPOptions{Hash: crypto.SHA256})",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "import \"golang.org/x/crypto/curve25519\"",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "shared, err := curve25519.X25519(priv[:], peer[:])",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "curve25519.ScalarBaseMult(&pub, &priv)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "import \"golang.org/x/crypto/nacl/box\"",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "pub, priv, err := box.GenerateKey(rand.Reader)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "out := box.Seal(nil, msg, &nonce, peerPub, priv)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "out, err := box.SealAnonymous(nil, msg, pub, rand.Reader)",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "CurvePreferences: []tls.CurveID{tls.X25519, tls.CurveP256},",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "tls.TLS_RSA_WITH_AES_256_GCM_SHA384,",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "x, _ := curve.ScalarMult(pubX, pubY, priv.D.Bytes())",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "KeyExchanges: []string{\"curve25519-sha256\", \"ecdh-sha2-nistp256\"},",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "kem := hpke.KEM_X25519_HKDF_SHA256",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "import \"golang.org/x/crypto/nacl/box\" // sealed boxes",
+   "severity": "high"
+  },
+  {
+   "lang": "go",
+   "line": "import \"crypto/rsa\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "key, err := rsa.GenerateKey(rand.Reader, 2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest[:])",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "sig, err := rsa.SignPSS(rand.Reader, key, crypto.SHA256, digest, nil)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "err := rsa.VerifyPKCS1v15(pub, crypto.SHA256, digest, sig)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "import \"crypto/ecdsa\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "sig, err := ecdsa.SignASN1(rand.Reader, key, hash[:])",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "ok := ecdsa.VerifyASN1(&key.PublicKey, hash[:], sig)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "import \"crypto/ed25519\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "pub, priv, err := ed25519.GenerateKey(rand.Reader)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "sig := ed25519.Sign(priv, msg)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "import \"crypto/elliptic\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "curve := elliptic.P384()",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "token := jwt.NewWithClaims(jwt.SigningMethodES256, claims)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, claims)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "key, err := x509.ParsePKCS1PrivateKey(block.Bytes)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "key, err := x509.ParseECPrivateKey(block.Bytes)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "SignatureAlgorithm: x509.SHA256WithRSA,",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "SignatureAlgorithm: x509.ECDSAWithSHA256,",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "signer, err := ssh.ParsePrivateKey(pemBytes)",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "HostKeyAlgorithms: []string{ssh.KeyAlgoED25519, ssh.KeyAlgoRSA},",
+   "severity": "medium"
+  },
+  {
+   "lang": "go",
+   "line": "import \"crypto/dsa\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Cipher cipher = Cipher.getInstance(\"RSA/ECB/OAEPWithSHA-256AndMGF1Padding\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "Cipher cipher = Cipher.getInstance(\"RSA/ECB/PKCS1Padding\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "Cipher cipher = Cipher.getInstance(\"RSA\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "val cipher = Cipher.getInstance(\"RSA/None/OAEPWithSHA1AndMGF1Padding\", \"BC\")",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyAgreement ka = KeyAgreement.getInstance(\"ECDH\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyAgreement ka = KeyAgreement.getInstance(\"DH\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyAgreement ka = KeyAgreement.getInstance(\"X25519\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "val ka = KeyAgreement.getInstance(\"XDH\")",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyAgreement keyAgreement = KeyAgreement.getInstance(\"ECDH\", \"BC\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"X25519\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"XDH\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"DH\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"DiffieHellman\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "Cipher iesCipher = Cipher.getInstance(\"ECIES\", \"BC\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "Cipher c = Cipher.getInstance(\"ECIESwithAES-CBC\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "Cipher c = Cipher.getInstance( \"RSA/ECB/OAEPPadding\" );",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "OAEPParameterSpec spec = new OAEPParameterSpec(\"SHA-256\", \"MGF1\", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "X25519Agreement agreement = new X25519Agreement();",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "ECDHBasicAgreement agreement = new ECDHBasicAgreement();",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "AsymmetricBlockCipher cipher = new OAEPEncoding(new RSAEngine());",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "DHParameterSpec dhSpec = new DHParameterSpec(p, g);",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "sslParams.setCipherSuites(new String[] {\"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\"});",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "System.setProperty(\"jdk.tls.namedGroups\", \"x25519,secp256r1\");",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_DECRYPT).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_OAEP).build()",
+   "severity": "high"
+  },
+  {
+   "lang": "java",
+   "line": "Cipher cipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_RSA + \"/ECB/PKCS1Padding\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"RSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"EC\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"Ed25519\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"DSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "val kpg = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, \"AndroidKeyStore\")",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "val kpg = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, \"AndroidKeyStore\")",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Signature sig = Signature.getInstance(\"SHA256withRSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Signature sig = Signature.getInstance(\"SHA256withECDSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Signature sig = Signature.getInstance(\"Ed25519\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Signature sig = Signature.getInstance(\"EdDSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Signature sig = Signature.getInstance(\"RSASSA-PSS\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Signature sig = Signature.getInstance(\"SHA256withDSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "KeyFactory kf = KeyFactory.getInstance(\"RSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "KeyFactory kf = KeyFactory.getInstance(\"EC\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "ECGenParameterSpec ecSpec = new ECGenParameterSpec(\"secp256r1\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "kpg.initialize(new RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4));",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "RSAPublicKeySpec spec = new RSAPublicKeySpec(modulus, exponent);",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Algorithm algorithm = Algorithm.RSA256(publicKey, privateKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Algorithm algorithm = Algorithm.ECDSA256(publicKey, privateKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "String jws = Jwts.builder().setSubject(\"Joe\").signWith(key, SignatureAlgorithm.RS256).compact();",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "KeyPair kp = Keys.keyPairFor(SignatureAlgorithm.ES256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "JWSSigner signer = new RSASSASigner(rsaJWK);",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.ES256).build();",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "ECDSASigner signer = new ECDSASigner();",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "Ed25519Signer signer = new Ed25519Signer();",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "ContentSigner signer = new JcaContentSignerBuilder(\"SHA256WithRSAEncryption\").build(privateKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "RSAKeyPairGenerator gen = new RSAKeyPairGenerator();",
+   "severity": "medium"
+  },
+  {
+   "lang": "java",
+   "line": "X9ECParameters params = SECNamedCurves.getByName(\"secp256k1\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "using var rsa = RSA.Create(2048); var ct = rsa.Encrypt(data, RSAEncryptionPadding.OaepSHA256);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "byte[] encrypted = rsa.Encrypt(data, RSAEncryptionPadding.Pkcs1);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "byte[] decrypted = rsa.Decrypt(data, RSAEncryptionPadding.OaepSHA1);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "using ECDiffieHellman ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "using (ECDiffieHellmanCng alice = new ECDiffieHellmanCng())",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "byte[] key = alice.DeriveKeyMaterial(bobPublicKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "byte[] secret = ecdh.DeriveKeyFromHash(peer.PublicKey, HashAlgorithmName.SHA256);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var rsa = new RSACryptoServiceProvider(2048); var enc = rsa.Encrypt(bytes, true);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var enc = rsa.Encrypt(bytes, fOAEP: false);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var formatter = new RSAOAEPKeyExchangeFormatter(rsa);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var deformatter = new RSAPKCS1KeyExchangeDeformatter(rsa);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var agreement = new X25519Agreement();",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var cipher = CipherUtilities.GetCipher(\"RSA/ECB/OAEPWithSHA256AndMGF1Padding\");",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var kp = PublicKeyBox.GenerateKeyPair();",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "var ct = SealedPublicKeyBox.Create(msg, recipientPublicKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "CipherSuitesPolicy = new CipherSuitesPolicy(new[] { TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 })",
+   "severity": "high"
+  },
+  {
+   "lang": "cs",
+   "line": "using RSA rsa = RSA.Create(2048);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "using var rsa = new RSACryptoServiceProvider(2048);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "using var rsa = new RSACng(3072);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "var ecdsa = new ECDsaCng(256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "byte[] sig = rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "byte[] sig = rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "bool ok = ecdsa.VerifyData(data, sig, HashAlgorithmName.SHA256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "var creds = new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "var creds = new SigningCredentials(new ECDsaSecurityKey(ecdsa), SecurityAlgorithms.EcdsaSha256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "using var dsa = DSA.Create(2048);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "var req = new CertificateRequest(\"CN=test\", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "var gen = new RsaKeyPairGenerator(); gen.Init(new KeyGenerationParameters(new SecureRandom(), 2048));",
+   "severity": "medium"
+  },
+  {
+   "lang": "cs",
+   "line": "var signer = SignerUtilities.GetSigner(\"SHA256withECDSA\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "use rsa::{Oaep, RsaPrivateKey, RsaPublicKey};",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let enc = pub_key.encrypt(&mut rng, Oaep::new::<Sha256>(), &data)?;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let enc = public_key.encrypt(&mut rng, Pkcs1v15Encrypt, data)?;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let dec = private_key.decrypt(Pkcs1v15Encrypt, &enc)?;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "use x25519_dalek::{EphemeralSecret, PublicKey};",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let secret = EphemeralSecret::random_from_rng(OsRng);",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let shared = alice_secret.diffie_hellman(&bob_public);",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "x25519-dalek = \"2\"",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "use p256::ecdh::EphemeralSecret;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let shared = p256::ecdh::diffie_hellman(sk.to_nonzero_scalar(), pk.as_affine());",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "use ring::agreement::{self, EphemeralPrivateKey, X25519};",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let my_private_key = agreement::EphemeralPrivateKey::generate(&agreement::X25519, &rng)?;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "agreement::agree_ephemeral(my_private_key, &peer_public_key, |key_material| { })",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let alg = &agreement::ECDH_P256;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "use k256::ecdh::EphemeralSecret;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "use crypto_box::{SalsaBox, PublicKey, SecretKey};",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let b = sodiumoxide::crypto::box_::seal(m, &nonce, &pk, &sk);",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let ct = sodiumoxide::crypto::sealedbox::seal(m, &pk);",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let rsa = Rsa::generate(2048)?; rsa.public_encrypt(data, &mut buf, Padding::PKCS1_OAEP)?;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let mut deriver = Deriver::new(&pkey)?;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": ".with_kx_groups(&[&rustls::kx_group::X25519])",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "use hpke::kem::X25519HkdfSha256;",
+   "severity": "high"
+  },
+  {
+   "lang": "rs",
+   "line": "let private_key = RsaPrivateKey::new(&mut rng, 2048)?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "use rsa::pkcs1v15::SigningKey;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "rsa = \"0.9\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "use ed25519_dalek::{Signer, SigningKey, Verifier};",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "ed25519-dalek = { version = \"2\", features = [\"rand_core\"] }",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let signing_key = SigningKey::generate(&mut OsRng);",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "use p256::ecdsa::{SigningKey, Signature, signature::Signer};",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "use k256::ecdsa::{SigningKey, VerifyingKey};",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "p256 = \"0.13\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "use ring::signature::{self, Ed25519KeyPair, KeyPair};",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let key_pair = signature::Ed25519KeyPair::from_pkcs8(pkcs8.as_ref())?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let key_pair = signature::EcdsaKeyPair::from_pkcs8(&signature::ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8, &rng)?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let key_pair = signature::RsaKeyPair::from_pkcs8(&der)?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "signature::UnparsedPublicKey::new(&signature::RSA_PKCS1_2048_8192_SHA256, pk)",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let token = encode(&Header::new(Algorithm::RS256), &claims, &EncodingKey::from_rsa_pem(pem)?)?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let header = Header::new(Algorithm::ES256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "use secp256k1::{Secp256k1, SecretKey, PublicKey};",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let rsa = openssl::rsa::Rsa::generate(2048)?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let group = EcGroup::from_curve_name(Nid::X9_62_PRIME256V1)?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "rs",
+   "line": "let key = EcKey::generate(&group)?;",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_RSA, NULL);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "if (EVP_PKEY_encrypt_init(ctx) <= 0) goto err;",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "if (EVP_PKEY_encrypt(ctx, out, &outlen, in, inlen) <= 0) goto err;",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_decrypt(ctx, out, &outlen, in, inlen);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "int n = RSA_public_encrypt(flen, from, to, rsa, RSA_PKCS1_PADDING);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "int n = RSA_private_decrypt(flen, from, to, rsa, RSA_PKCS1_OAEP_PADDING);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_derive_init(ctx);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_derive_set_peer(ctx, peerkey);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_derive(ctx, secret, &secret_len);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "int len = ECDH_compute_key(secret, secret_len, EC_KEY_get0_public_key(peer), key, NULL);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "DH *dh = DH_new();",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "DH_generate_parameters_ex(dh, 2048, DH_GENERATOR_2, NULL);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "DH_generate_key(dh);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "int n = DH_compute_key(secret, pub_key, dh);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_CTX *pctx = EVP_PKEY_CTX_new_id(EVP_PKEY_X25519, NULL);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_CTX *pctx = EVP_PKEY_CTX_new_id(EVP_PKEY_DH, NULL);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "SSL_CTX_set1_curves_list(ctx, \"X25519:P-256\");",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "SSL_CTX_set1_groups_list(ctx, \"P-256:P-384\");",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "SSL_CTX_set_tmp_dh(ctx, dh);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "SSL_CTX_set_ecdh_auto(ctx, 1);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "SSL_CTX_set_cipher_list(ctx, \"ECDHE-ECDSA-AES256-GCM-SHA384\");",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "crypto_box_keypair(pk, sk);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "crypto_box_seal(ct, m, mlen, pk);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "if (crypto_scalarmult(shared, sk, peer_pk) != 0) abort();",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "crypto_kx_client_session_keys(rx, tx, client_pk, client_sk, server_pk);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_encapsulate(ctx, wrapped, &wrappedlen, secret, &secretlen);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "mbedtls_ecdh_compute_shared(&grp, &z, &Qp, &d, f_rng, p_rng);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "mbedtls_rsa_pkcs1_encrypt(&rsa, f_rng, p_rng, ilen, input, output);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "mbedtls_rsa_rsaes_oaep_encrypt(&rsa, f_rng, p_rng, NULL, 0, ilen, input, output);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "mbedtls_dhm_calc_secret(&dhm, buf, sizeof(buf), &n, f_rng, p_rng);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "curve25519_donna(shared, secret, basepoint);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "X25519(out_shared, private_key, peer_public);",
+   "severity": "high"
+  },
+  {
+   "lang": "c",
+   "line": "RSA *rsa = RSA_new();",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "RSA_generate_key_ex(rsa, 2048, e, NULL);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "RSA_sign(NID_sha256, digest, dlen, sig, &siglen, rsa);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "RSA_verify(NID_sha256, digest, dlen, sig, siglen, rsa);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EC_KEY *key = EC_KEY_new_by_curve_name(NID_X9_62_prime256v1);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EC_KEY_generate_key(key);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "ECDSA_SIG *sig = ECDSA_do_sign(digest, dlen, key);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "ECDSA_verify(0, digest, dlen, sig, siglen, key);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_keygen_init(ctx); EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, 2048);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY *pkey = EVP_RSA_gen(2048);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY *pkey = EVP_EC_gen(\"P-256\");",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_EC, NULL);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_ED25519, NULL);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_DigestSignInit(mdctx, NULL, EVP_sha256(), NULL, pkey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "EVP_PKEY_sign(ctx, sig, &siglen, md, mdlen);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "DSA_generate_parameters_ex(dsa, 2048, NULL, 0, NULL, NULL, NULL);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "PEM_read_RSAPrivateKey(fp, &rsa, NULL, NULL);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "PEM_write_ECPrivateKey(fp, key, NULL, NULL, 0, NULL, NULL);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "crypto_sign_keypair(pk, sk);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "crypto_sign_detached(sig, NULL, m, mlen, sk);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "mbedtls_rsa_gen_key(&rsa, mbedtls_ctr_drbg_random, &ctr_drbg, 2048, 65537);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "mbedtls_ecdsa_write_signature(&ctx, MBEDTLS_MD_SHA256, hash, hlen, sig, sizeof(sig), &slen, f_rng, p_rng);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "CryptoPP::RSA::PrivateKey privateKey; privateKey.GenerateRandomWithKeySize(rng, 3072);",
+   "severity": "medium"
+  },
+  {
+   "lang": "c",
+   "line": "ED25519_sign(sig, msg, msg_len, private_key);",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "encrypted = public_key.public_encrypt(data, OpenSSL::PKey::RSA::PKCS1_OAEP_PADDING)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "plain = key.private_decrypt(encrypted)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "encrypted = rsa.public_encrypt(secret)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "dh = OpenSSL::PKey::DH.new(2048)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "shared = dh.compute_key(peer_pub_key)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "shared = ec.dh_compute_key(peer.public_key)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey.generate_key(\"X25519\")",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "box = RbNaCl::Box.new(public_key, private_key)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "box = RbNaCl::SimpleBox.from_keypair(pk, sk)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "private_key = RbNaCl::PrivateKey.generate",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "shared = X25519::Scalar.generate.diffie_hellman(peer_public)",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "ctx.ecdh_curves = \"X25519:P-256\"",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "ctx.ciphers = \"ECDHE-RSA-AES256-GCM-SHA384\"",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "ctx.tmp_dh_callback = proc { |*args| DH_PARAMS }",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "jwe = JWE.encrypt(payload, key, alg: 'RSA-OAEP', enc: 'A256GCM')",
+   "severity": "high"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey::RSA.new(2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey::RSA.generate(4096)",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey::EC.generate('prime256v1')",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey::EC.new('secp384r1')",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey::DSA.new(2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "signature = key.sign_pss(\"SHA256\", data, salt_length: :max, mgf1_hash: \"SHA256\")",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "sig = ec.dsa_sign_asn1(digest)",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "token = JWT.encode(payload, rsa_private, 'RS256')",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "decoded = JWT.decode(token, ecdsa_public, true, { algorithm: 'ES256' })",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "signing_key = RbNaCl::SigningKey.generate",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "signing_key = Ed25519::SigningKey.generate",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey.generate_key(\"ED25519\")",
+   "severity": "medium"
+  },
+  {
+   "lang": "rb",
+   "line": "key = OpenSSL::PKey.read(File.read(\"rsa.pem\"))",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "openssl_public_encrypt($data, $encrypted, $publicKey, OPENSSL_PKCS1_OAEP_PADDING);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "openssl_private_decrypt($encrypted, $decrypted, $privateKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "openssl_seal($data, $sealed, $ekeys, [$pubKey], 'aes-256-cbc', $iv);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "openssl_open($sealed, $open, $envKey, $privKey, 'aes-256-cbc', $iv);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$shared = openssl_pkey_derive($peerPublic, $myPrivate);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$secret = openssl_dh_compute_key($peerPub, $dhKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$kp = sodium_crypto_box_keypair();",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$ct = sodium_crypto_box($msg, $nonce, $keypair);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$ct = sodium_crypto_box_seal($msg, $publicKey);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$pt = sodium_crypto_box_seal_open($ct, $keypair);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$kx = sodium_crypto_kx_keypair();",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "[$rx, $tx] = sodium_crypto_kx_client_session_keys($clientKp, $serverPk);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$shared = sodium_crypto_scalarmult($sk, $pk);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$res = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_DH, 'dh' => ['p' => $p, 'g' => $g]]);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$ciphertext = $rsa->getPublicKey()->encrypt($plaintext);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$key = PublicKeyLoader::load($pem)->withPadding(RSA::ENCRYPTION_OAEP);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "OPENSSL_PUBLIC_ENCRYPT($data, $out, $key);",
+   "severity": "high"
+  },
+  {
+   "lang": "php",
+   "line": "$res = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$res = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "openssl_sign($data, $signature, $privateKey, OPENSSL_ALGO_SHA256);",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$ok = openssl_verify($data, $signature, $publicKey, 'sha256WithRSAEncryption');",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$kp = sodium_crypto_sign_keypair();",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$sig = sodium_crypto_sign_detached($msg, $secretKey);",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$ok = sodium_crypto_sign_verify_detached($sig, $msg, $pk);",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$jwt = JWT::encode($payload, $privateKey, 'RS256');",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$decoded = JWT::decode($jwt, new Key($publicKey, 'ES256'));",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$private = RSA::createKey(2048);",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$private = EC::createKey('Ed25519');",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "$csr = openssl_csr_new($dn, $privkey, ['digest_alg' => 'sha256']);",
+   "severity": "medium"
+  },
+  {
+   "lang": "php",
+   "line": "use phpseclib3\\Crypt\\RSA;",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let privateKey = Curve25519.KeyAgreement.PrivateKey()",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let shared = try privateKey.sharedSecretFromKeyAgreement(with: peerPublicKey)",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let key = P256.KeyAgreement.PrivateKey()",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let key = P384.KeyAgreement.PrivateKey()",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let key = try SecureEnclave.P256.KeyAgreement.PrivateKey()",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let ct = SecKeyCreateEncryptedData(publicKey, .rsaEncryptionOAEPSHA256, data as CFData, &error)",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let pt = SecKeyCreateDecryptedData(privateKey, .rsaEncryptionPKCS1, ct, &error)",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let algorithm: SecKeyAlgorithm = .eciesEncryptionCofactorX963SHA256AESGCM",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let shared = SecKeyCopyKeyExchangeResult(priv, .ecdhKeyExchangeStandard, pub, params as CFDictionary, &error)",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let algorithm: SecKeyAlgorithm = .ecdhKeyExchangeCofactorX963SHA256",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let sender = try HPKE.Sender(recipientKey: pub, ciphersuite: .P256_SHA256_AES_GCM_256, info: info)",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let suite = HPKE.Ciphersuite(kem: .Curve25519_HKDF_SHA256, kdf: .HKDF_SHA256, aead: .chaChaPoly)",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let box = try sodium.box.seal(message: msg, recipientPublicKey: pk, senderSecretKey: sk)",
+   "severity": "high"
+  },
+  {
+   "lang": "swift",
+   "line": "let attributes: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeRSA, kSecAttrKeySizeInBits as String: 2048]",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let key = SecKeyCreateRandomKey(attributes as CFDictionary, &error)",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let signingKey = Curve25519.Signing.PrivateKey()",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let signingKey = P256.Signing.PrivateKey()",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let key = try SecureEnclave.P256.Signing.PrivateKey()",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let sig = SecKeyCreateSignature(privateKey, .rsaSignatureMessagePKCS1v15SHA256, data as CFData, &error)",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let alg: SecKeyAlgorithm = .ecdsaSignatureMessageX962SHA256",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "let key = try _RSA.Signing.PrivateKey(keySize: .bits2048)",
+   "severity": "medium"
+  },
+  {
+   "lang": "swift",
+   "line": "kSecAttrKeyType as String: kSecAttrKeyTypeEC,",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl genrsa -out private.pem 2048",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl ecparam -name prime256v1 -genkey -noout -out ec.pem",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out key.pem",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ec.key",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl genpkey -algorithm X25519 -out x.key",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl genpkey -algorithm ED25519 -out ed.key",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout k.pem -out r.csr",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl req -new -key server.key -out server.csr -sha256",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl pkeyutl -encrypt -pubin -inkey pub.pem -in secret.bin -out secret.enc",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl pkeyutl -decrypt -inkey priv.pem -in secret.enc -pkeyopt rsa_padding_mode:oaep",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl pkeyutl -derive -inkey priv.pem -peerkey peer.pem -out shared.bin",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl rsautl -encrypt -pubin -inkey pub.pem -in file -out file.enc",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl dhparam -out dhparam.pem 2048",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl smime -encrypt -aes256 -in msg.txt -out msg.enc cert.pem",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl dgst -sha256 -sign private.pem -out sig.bin file",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl rsa -in private.pem -pubout -out public.pem",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl ec -in ec.pem -pubout -out ecpub.pem",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl dsaparam -out dsaparam.pem 2048",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "ssh-keygen -t rsa -b 4096 -C \"ci@example.com\" -f id_rsa -N \"\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "ssh-keygen -t ecdsa -b 521",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "ssh-keygen -q -N \"\" -f key -t rsa",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "ssh-keygen -b 4096 -f deploy_key",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "ssh-keygen -A",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "gpg --batch --quick-generate-key \"CI <ci@example.com>\" rsa4096 sign 1y",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "gpg --full-generate-key --default-new-key-algo \"ed25519/cert,sign+cv25519/encr\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "gpg --encrypt --recipient ops@example.com secrets.tar",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "age-keygen -o key.txt",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "wg genkey | tee privatekey | wg pubkey > publickey",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "keytool -genkeypair -alias server -keyalg RSA -keysize 2048 -keystore ks.jks",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "keytool -genkeypair -keyalg EC -groupname secp256r1 -alias ec",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "step certificate create root.ca root.crt root.key --profile root-ca --kty RSA",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "cfssl gencert -initca ca-csr.json | cfssljson -bare ca",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "certbot certonly --key-type ecdsa --elliptic-curve secp384r1 -d example.com",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "certbot certonly --rsa-key-size 4096 -d example.com",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "curl --curves X25519:P-256 https://example.com",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "openssl s_client -connect host:443 -groups X25519",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "ssh -o KexAlgorithms=curve25519-sha256 host",
+   "severity": "high"
+  },
+  {
+   "lang": "sh",
+   "line": "mkcert -ecdsa localhost",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "aws kms create-key --key-spec RSA_4096 --key-usage SIGN_VERIFY",
+   "severity": "medium"
+  },
+  {
+   "lang": "sh",
+   "line": "aws kms create-key --key-spec RSA_2048 --key-usage ENCRYPT_DECRYPT",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_ecdh_curve X25519:secp384r1;",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_dhparam /etc/nginx/dhparam.pem;",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_ciphers \"EECDH+AESGCM:EDH+AESGCM\";",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_ciphers 'kEECDH+ECDSA+AES128 kEECDH+ECDSA+AES256 kEDH+AES128';",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "SSLCipherSuite ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES256-GCM-SHA384",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "SSLOpenSSLConfCmd Curves X25519:secp384r1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "SSLOpenSSLConfCmd Groups secp384r1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "SSLOpenSSLConfCmd DHParameters \"/etc/ssl/dhparams.pem\"",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "SSLOpenSSLConfCmd ECDHParameters secp384r1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "KexAlgorithms curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha256",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "KexAlgorithms +diffie-hellman-group1-sha1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "HostKeyAlgorithms ssh-ed25519,rsa-sha2-512",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "PubkeyAcceptedAlgorithms ssh-ed25519,ecdsa-sha2-nistp256",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "PubkeyAcceptedKeyTypes +ssh-rsa",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "HostKey /etc/ssh/ssh_host_rsa_key",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "HostKey /etc/ssh/ssh_host_ed25519_key",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "CASignatureAlgorithms rsa-sha2-256,rsa-sha2-512",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl-default-bind-ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl-default-bind-curves X25519:P-256",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "bind :443 ssl crt /etc/haproxy/site.pem curves X25519:secp384r1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl-dh-param-file /etc/haproxy/dhparams.pem",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "tune.ssl.default-dh-param 2048",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "resource \"tls_private_key\" \"ca\" { algorithm = \"RSA\" rsa_bits = 4096 }",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  algorithm   = \"ECDSA\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  ecdsa_curve = \"P384\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  algorithm = \"RSA\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  customer_master_key_spec = \"RSA_2048\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  key_spec = \"ECC_NIST_P256\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  key_spec = \"RSA_4096\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  key_spec = \"ECC_SECG_P256K1\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  signing_algorithm = \"RSASSA_PSS_SHA_256\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  encryption_algorithm = \"RSAES_OAEP_SHA_256\"",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "  key_algorithm = \"RSA_2048\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  key_algorithm = \"EC_prime256v1\"",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "    algorithm: RSA",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "    algorithm: ECDSA",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "    algorithm: Ed25519",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "  privateKey: { algorithm: RSA, size: 4096 }",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "\"kty\": \"RSA\",",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "\"kty\": \"EC\",",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "\"kty\": \"OKP\",",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "\"crv\": \"P-256\",",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "\"crv\": \"X25519\",",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "\"alg\": \"RS256\",",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "\"alg\": \"RSA-OAEP-256\",",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "\"alg\": \"ECDH-ES+A128KW\",",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "Signature Algorithm: sha256WithRSAEncryption",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "Public Key Algorithm: rsaEncryption",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "Public Key Algorithm: id-ecPublicKey",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "Signature Algorithm: ecdsa-with-SHA256",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "ASN1 OID: prime256v1",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "oid = 1.2.840.113549.1.1.11  # sha256WithRSAEncryption",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "oid = 1.2.840.113549.1.1.1",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "oid = 1.2.840.10045.2.1",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "oid = 1.2.840.10045.4.3.2",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "oid: 1.3.101.112",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "oid: 1.3.101.110",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "default_bits = 2048",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "Groups = X25519:P-256",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "Curves = prime256v1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "CipherString = ECDHE+AESGCM:DHE+AESGCM",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "tls_cipher_suites = \"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\"",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "cipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256]",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ecdhCurves: [X25519, P-256]",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "tls-cipher-suites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_prefer_server_ciphers on; ssl_ciphers ECDH+AESGCM:DH+AESGCM;",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "server-key-exchange: dhe",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ike=aes256-sha2_256-modp2048!",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "esp=aes256gcm16-ecp384!",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "tls-groups X25519:secp256r1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "dh /etc/openvpn/dh2048.pem",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "ecdh-curve prime256v1",
+   "severity": "high"
+  },
+  {
+   "lang": "conf",
+   "line": "id-ecPublicKey",
+   "severity": "medium"
+  },
+  {
+   "lang": "conf",
+   "line": "sha384WithRSAEncryption",
+   "severity": "medium"
+  }
+ ],
+ "missed": [
+  {
+   "lang": "js",
+   "line": "const md = forge.md.sha256.create(); const signature = privateKey.sign(md);"
+  },
+  {
+   "lang": "py",
+   "line": "cert.sign(key, 'sha256')"
+  },
+  {
+   "lang": "rb",
+   "line": "secret = key.derive(peer_key)"
+  },
+  {
+   "lang": "rb",
+   "line": "signature = key.sign(OpenSSL::Digest::SHA256.new, data)"
+  },
+  {
+   "lang": "swift",
+   "line": "let signature = try signingKey.signature(for: data)"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_ciphers HIGH:!aNULL:!MD5;"
+  },
+  {
+   "lang": "conf",
+   "line": "SSLCipherSuite TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl-default-bind-ciphersuites TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "lang": "conf",
+   "line": "    size: 2048   # cert-manager RSA key size"
+  },
+  {
+   "lang": "conf",
+   "line": "default_md = sha256  # openssl.cnf"
+  },
+  {
+   "lang": "conf",
+   "line": "PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=  # wireguard [Peer]"
+  },
+  {
+   "lang": "conf",
+   "line": "ssl_certificate_key /etc/ssl/private/rsa.key;"
+  }
+ ],
+ "clean": [
+  "import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js'",
+  "const kem = ml_kem768.encapsulate(pk)",
+  "ssl_ecdh_curve X25519MLKEM768;",
+  "CurvePreferences: []tls.CurveID{tls.X25519MLKEM768},",
+  "Groups = X25519MLKEM768",
+  "KexAlgorithms mlkem768x25519-sha256",
+  "KexAlgorithms sntrup761x25519-sha512@openssh.com",
+  "const group = 'X25519MLKEM768'",
+  "const group = 'SecP256r1MLKEM768'",
+  "curl --curves X25519MLKEM768 https://example.com",
+  "const hybrid = XWing.generateKeyPair()",
+  "import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'",
+  "const sig = ml_dsa65.sign(sk, msg)",
+  "import { slh_dsa_sha2_128f } from '@noble/post-quantum/slh-dsa.js'",
+  "const alg = 'ML-DSA-65'",
+  "const alg = 'ML-KEM-768'",
+  "const x25519Part = hybridKey.subarray(0, 32) // classical half of X25519MLKEM768",
+  "const x25519_share = ml_kem768_x25519.split(pk)[1]",
+  "const sigAlg = 'mldsa65_ed25519'",
+  "oqs_sig = \"p256_mldsa44\"",
+  "oqs_kem = \"p256_mlkem768\"",
+  "oqs_kem = \"x25519_mlkem768\"",
+  "oqs_kem = \"X25519Kyber768Draft00\"",
+  "const { secretKey } = pqkit.generateEncryptionKeys()",
+  "import { seal, open } from 'pqkit'",
+  "kem := mlkem.NewKeyGenerator768()",
+  "use ml_kem::{MlKem768, KemCore};",
+  "from kyber_py.ml_kem import ML_KEM_768",
+  "let kem = oqs::kem::Kem::new(oqs::kem::Algorithm::MlKem768)?;",
+  "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"ML-KEM\");",
+  "KEM kem = KEM.getInstance(\"ML-KEM-768\");",
+  "Signature sig = Signature.getInstance(\"ML-DSA-65\");",
+  "EVP_PKEY *pkey = EVP_PKEY_Q_keygen(NULL, NULL, \"ML-KEM-768\");",
+  "openssl genpkey -algorithm ML-KEM-768 -out kem.key",
+  "openssl genpkey -algorithm ML-DSA-65 -out sig.key",
+  "crypto.createHash('sha256').update(data).digest('hex')",
+  "const h = hashlib.sha256(data).hexdigest()",
+  "h := sha256.Sum256(data)",
+  "MessageDigest md = MessageDigest.getInstance(\"SHA-256\");",
+  "const digest = await crypto.subtle.digest('SHA-256', data)",
+  "crypto.createHmac('sha256', secret).update(body).digest('hex')",
+  "mac := hmac.New(sha256.New, key)",
+  "const hash = await bcrypt.hash(password, 12)",
+  "const key = crypto.scryptSync(password, salt, 32)",
+  "const key = crypto.pbkdf2Sync(password, salt, 100000, 32, 'sha512')",
+  "hash = argon2.hash(password)",
+  "const h = blake3(data)",
+  "import { sha3_256 } from '@noble/hashes/sha3'",
+  "import { hkdf } from '@noble/hashes/hkdf'",
+  "SHA256_Update(&ctx, data, len);",
+  "let digest = Sha256::digest(data);",
+  "$hash = hash('sha256', $data);",
+  "password_hash($password, PASSWORD_BCRYPT);",
+  "EVP_DigestInit_ex(ctx, EVP_sha256(), NULL);",
+  "const etag = md5(body)",
+  "crypto.createCipheriv('aes-256-gcm', key, iv)",
+  "const cipher = crypto.createCipheriv('chacha20-poly1305', key, nonce)",
+  "Cipher cipher = Cipher.getInstance(\"AES/GCM/NoPadding\");",
+  "cipher = AES.new(key, AES.MODE_GCM)",
+  "block, err := aes.NewCipher(key)",
+  "aead, err := chacha20poly1305.NewX(key)",
+  "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data)",
+  "await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt'])",
+  "const box = nacl.secretbox(msg, nonce, key)",
+  "sodium.crypto_secretbox_easy(msg, nonce, key)",
+  "sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(m, ad, null, nonce, key)",
+  "f = Fernet(key)",
+  "jwt.sign(payload, secret, { algorithm: 'HS256' })",
+  "jwt.encode(payload, secret, algorithm=\"HS512\")",
+  ".setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })",
+  ".setProtectedHeader({ alg: 'A256KW', enc: 'A256GCM' })",
+  "ssl_ciphers TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256;",
+  "EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, key, iv);",
+  "let cipher = Aes256Gcm::new(&key);",
+  "let key = SymmetricKey(size: .bits256)",
+  "let sealed = try AES.GCM.seal(data, using: key)",
+  "let sealed = try ChaChaPoly.seal(data, using: key)",
+  "openssl enc -aes-256-cbc -pbkdf2 -in file -out file.enc",
+  "openssl rand -hex 32",
+  "$ct = sodium_crypto_secretbox($msg, $nonce, $key);",
+  "$ct = openssl_encrypt($data, 'aes-256-gcm', $key, 0, $iv, $tag);",
+  "Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com",
+  "MACs hmac-sha2-512-etm@openssh.com",
+  "const key = crypto.randomBytes(32)",
+  "key = os.urandom(32)",
+  "const sku = 'HP-256-BLK' // product code",
+  "const sizes = ['x25', 'x50', 'x448px']",
+  "const dh = dataHandler.create()",
+  "const rsa = 'Republic of South Africa'",
+  "const dsa = require('./data-structures-and-algorithms')",
+  "const ec = echarts.init(dom)",
+  "const ec = new EventCollector()",
+  "const description = 'process 256 items'",
+  "const user = await db.user.findFirst({ where: { id } })",
+  "const box = document.querySelector('.box')",
+  "const sig = process.on('SIGINT', shutdown)",
+  "git diff --stat HEAD~1",
+  "const derive = (state) => state.items.length",
+  "const curve = d3.curveBasis",
+  "const curve = new THREE.CatmullRomCurve3(points)",
+  "const signature = canvas.toDataURL() // user drew their signature",
+  "function sign(x) { return x < 0 ? -1 : 1 }",
+  "const sign = Math.sign(delta)",
+  "const verify = await captcha.verify(token)",
+  "const keys = Object.keys(obj)",
+  "const publicKey = process.env.STRIPE_PUBLISHABLE_KEY",
+  "const exchange = 'NASDAQ'",
+  "const es256 = items.slice(0, 256)",
+  "const label = \"RS256x\" + suffix",
+  "target: 'ES2020', // tsconfig",
+  "\"target\": \"ES2022\",",
+  "\"lib\": [\"ES2023\", \"DOM\"],",
+  "const ecdsaCount = 0 // unrelated counter (fires is fine?)",
+  "color: #ed2551;",
+  "const id = 'ed25519a1f' // random id fragment",
+  "const ps = spawn('ps', ['-ef'])",
+  "PS512_DEVICE=/dev/ttyUSB0",
+  "const a128 = grid.cell('A128')",
+  "const route = '/kex/algorithms'",
+  "const openssl_version = '3.2.0'",
+  "const diffieHellmanExplained = \"/blog/dh-explained\"",
+  "title: \"Crypto box office results\"",
+  "const crypto_boxes = await exchange.fetchCryptoBoxes()",
+  "const naclSalt = \"NaCl\"",
+  "const px448 = '448px'",
+  "ssh-keygen -R old-host.example.com",
+  "ssh-keygen -lf /etc/ssh/ssh_host_key.pub",
+  "openssl version -a",
+  "openssl x509 -in cert.pem -noout -dates",
+  "openssl s_client -connect example.com:443 -servername example.com",
+  "const getSharedSecretFromVault = () => vault.read('secret/shared')",
+  "padding.PKCS7(128).padder()",
+  "const padding = { top: 8, OAEP: false }",
+  "const prime256 = isPrime(256)",
+  "eslint-disable-next-line no-secrets/no-secrets",
+  "const EdDSAEnabled = false",
+  "mode: 'aes128Compat' // not a real cipher",
+  "const dh_units = 'DH' // Dirham currency code",
+  "const dheRsaJoke = 'DHE-RSAnything'"
+ ],
+ "noisy": [
+  "const sigAlg = 'MLDSA65-Ed25519-SHA512'",
+  "const composite = \"id-MLDSA44-Ed25519-SHA512\"",
+  "const composite = \"MLDSA65-ECDSA-P256-SHA512\"",
+  "HostKeyAlgorithms ssh-mldsa65",
+  "const hybrid = 'x25519-mlkem768'",
+  "const sku = \"P-256\"; // pallet model P-256, 256 units per pallet",
+  "const model = 'Polaroid P-384 printer'",
+  "const part = \"P-521 gasket\"",
+  "const room = 'x448'",
+  "resolution = \"RS384\"",
+  "const cell = sheet['A128GCM'.slice(0,4)]",
+  "<option value=\"ECDH\">Eastern Cape Department of Health</option>",
+  "const dept = 'ECDSA' // East Coast Data Science Association",
+  "const crypto_box_office = 12",
+  "flight X448 departs at 09:00",
+  "const tile = map.tile('X25519')",
+  "const shared = getSharedSecret(vaultPath) // HMAC webhook secret",
+  "const es384 = 'ES384'.toLowerCase() === theme",
+  "# TODO(P-256): fix pagination, ticket P-256",
+  "JIRA: P-384 closes P-521",
+  "const ticket = \"P-256\""
+ ]
+}

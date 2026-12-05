@@ -1,0 +1,550 @@
+#!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
+import { closeSync, constants, copyFileSync, existsSync, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import {
+  PqkitError,
+  SEAL_OVERHEAD,
+  generateEncryptionKeys,
+  generateSigningKeys,
+  inspect,
+  open,
+  seal,
+  sign,
+  verify,
+} from './index.js';
+import { KINDS, printable, redact, scan } from './scan.js';
+import type { Finding, Kind, Severity } from './scan.js';
+
+const MAX_FILE_BYTES = 256 * 1024 * 1024;
+const MAX_KEY_FILE_BYTES = 16 * 1024;
+const GROUP_LIMIT = 30;
+const PRIVATE = 0o600;
+
+const color = process.stdout.isTTY && !process.env.NO_COLOR;
+const paint = (code: string) => (text: string) => (color ? `\x1b[${code}m${text}\x1b[0m` : text);
+const bold = paint('1');
+const dim = paint('2');
+const red = paint('31');
+const yellow = paint('33');
+const green = paint('32');
+const cyan = paint('36');
+
+const HELP = `${bold('pqkit')}  quantum-safe encryption, signatures and a migration scanner
+
+${bold('Keys')}
+  pqkit keygen encryption [-o name]     make a key pair for encrypting
+  pqkit keygen signing [-o name]        make a key pair for signing
+                                        with -o, writes name.pub and name.key
+      --high                            top strength level (ML-KEM-1024, ML-DSA-87);
+                                        larger keys and signatures
+
+${bold('Files')}
+  pqkit encrypt -r <public key> <file>  writes <file>.pqk
+  pqkit decrypt -k <key file> <file>    restores the original file
+  pqkit sign -k <key file> <file>       writes <file>.sig
+  pqkit verify -p <public key> <file>   checks <file>.sig
+  pqkit inspect <file>                  shows which algorithms made a file
+
+${bold('Migration')}
+  pqkit scan [folder]                   find the old algorithms in a codebase
+      --json                            machine-readable output
+      --all                             list every finding
+      --fail-on <high|medium|low>       exit 1 at this severity or above (for CI)
+
+${bold('Options')}
+  -o, --out <path>     where to write the result
+  --context <text>     bind the result to a purpose; must match to open or verify
+  --force              replace an existing output file
+
+A public key can be given as text or as a file. A secret key is read from a
+file (-k) or from the PQKIT_SECRET_KEY environment variable, never typed on
+the command line.
+
+In scripts, put -- before file names that come from somewhere else, so a name
+that starts with a dash cannot be read as an option:
+  pqkit verify -p signer.pub -- "$FILE"
+
+Exit codes: 0 success, 1 invalid signature or scan findings, 2 any error.`;
+
+class UsageError extends Error {}
+
+// Anything typed on the command line may be a secret key in the wrong place, so it is
+// cleaned before it is shown.
+const shown = (text: string) => printable(redact(text));
+
+const errorCode = (error: unknown) => (error as NodeJS.ErrnoException)?.code;
+
+// The file is opened once and everything is decided from that one handle, so it cannot be
+// swapped for something else (a device, a larger file) between the check and the read.
+function readLimited(path: string, limit: number, tooLarge: string): Uint8Array {
+  let file: number;
+  try {
+    file = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT') throw new UsageError(`No such file: ${shown(path)}`);
+    throw new UsageError(`Cannot read ${shown(path)} (${errorCode(error) ?? 'error'})`);
+  }
+  try {
+    const stats = fstatSync(file);
+    if (!stats.isFile()) throw new UsageError(`Not a file: ${shown(path)}`);
+    if (stats.size > limit) throw new UsageError(tooLarge);
+    const data = new Uint8Array(stats.size);
+    let filled = 0;
+    while (filled < data.length) {
+      const count = readSync(file, data, filled, data.length - filled, filled);
+      if (count === 0) throw new UsageError(`${shown(path)} changed while it was being read.`);
+      filled += count;
+    }
+    return data;
+  } finally {
+    closeSync(file);
+  }
+}
+
+function readInput(path: string, extra = 0): Uint8Array {
+  return readLimited(path, MAX_FILE_BYTES + extra, `${shown(path)} is larger than 256 MB, which this version cannot handle in one piece.`);
+}
+
+function isFolder(path: string): boolean {
+  try {
+    return lstatSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function present(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function checkTarget(path: string, force: boolean): void {
+  if (isFolder(path)) throw new UsageError(`${shown(path)} is a folder.`);
+  if (!force && present(path)) throw new UsageError(`${shown(path)} already exists. Use --force to replace it.`);
+}
+
+// A temporary file can hold a secret key or decrypted data, so it is also removed when
+// the process is told to stop. A process that is killed outright can still leave one.
+const temporaries = new Set<string>();
+
+function removeTemporary(path: string): void {
+  try {
+    unlinkSync(path);
+  } catch {}
+  temporaries.delete(path);
+}
+
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+  process.on(signal, () => {
+    for (const path of [...temporaries]) removeTemporary(path);
+    process.exit(2);
+  });
+}
+
+// The result is written to a temporary file beside the target and then moved into place.
+// An interrupted run leaves no half-written file, a symbolic link at the target is
+// replaced and never written through, and a secret never inherits looser permissions.
+function writeTemporary(path: string, data: Uint8Array | string, secret: boolean): string {
+  const temporary = `${path}.${randomBytes(6).toString('hex')}.tmp`;
+  temporaries.add(temporary);
+  try {
+    const file = openSync(temporary, 'wx', secret ? PRIVATE : 0o666);
+    try {
+      if (secret) fchmodSync(file, PRIVATE);
+      writeFileSync(file, data);
+    } finally {
+      closeSync(file);
+    }
+  } catch (error) {
+    removeTemporary(temporary);
+    throw new UsageError(`Cannot write ${shown(path)} (${errorCode(error) ?? 'error'})`);
+  }
+  return temporary;
+}
+
+// Without --force the target is created only if nothing is there, in one step, so a file
+// that appears at the last moment is never replaced.
+function moveIntoPlace(temporary: string, path: string, force: boolean): void {
+  try {
+    if (force) {
+      renameSync(temporary, path);
+      return;
+    }
+    try {
+      linkSync(temporary, path);
+    } catch (error) {
+      if (errorCode(error) === 'EEXIST') throw error;
+      // File systems without hard links.
+      copyFileSync(temporary, path, constants.COPYFILE_EXCL);
+    }
+  } catch (error) {
+    if (errorCode(error) === 'EEXIST') throw new UsageError(`${shown(path)} already exists. Use --force to replace it.`);
+    throw new UsageError(`Cannot write ${shown(path)} (${errorCode(error) ?? 'error'})`);
+  } finally {
+    removeTemporary(temporary);
+  }
+}
+
+function writeOutput(path: string, data: Uint8Array | string, force: boolean, secret = false): void {
+  checkTarget(path, force);
+  moveIntoPlace(writeTemporary(path, data, secret), path, force);
+}
+
+const sameFile = (a: string, b: string) => {
+  if (resolve(a) === resolve(b)) return true;
+  try {
+    const one = statSync(a);
+    const two = statSync(b);
+    return one.dev === two.dev && one.ino === two.ino;
+  } catch {
+    return false;
+  }
+};
+
+function refuseOverwrite(output: string, ...inputs: (string | undefined)[]): void {
+  for (const input of inputs) {
+    if (input !== undefined && sameFile(input, output)) throw new UsageError(`The output ${shown(output)} would replace one of the input files. Choose another name with -o.`);
+  }
+}
+
+const KEY_TEXT = /^\s*pqkit-v1-[a-z-]+:/;
+
+// What was typed after -r, -p or -k is never echoed back: it may be a mistyped secret key.
+function readKeyFile(path: string, flag: string): string {
+  let data: Uint8Array;
+  try {
+    data = readLimited(path, MAX_KEY_FILE_BYTES, 'too large');
+  } catch {
+    throw new UsageError(`The value given with ${flag} is neither a pqkit key nor a readable key file.`);
+  }
+  return new TextDecoder().decode(data);
+}
+
+function publicKeyFrom(value: string | undefined, flag: string): string {
+  if (!value) throw new UsageError(`Give a public key with ${flag} (as text or as a file).`);
+  if (KEY_TEXT.test(value)) return value;
+  return readKeyFile(value, flag);
+}
+
+function secretKeyFrom(value: string | undefined): string {
+  if (value && KEY_TEXT.test(value)) {
+    throw new UsageError('Do not type a secret key on the command line: it is saved in your shell history. Pass a file with -k or set PQKIT_SECRET_KEY.');
+  }
+  if (value) return readKeyFile(value, '-k');
+  if (process.env.PQKIT_SECRET_KEY) {
+    console.error('Using the secret key from PQKIT_SECRET_KEY.');
+    const key = process.env.PQKIT_SECRET_KEY;
+    delete process.env.PQKIT_SECRET_KEY;
+    return key;
+  }
+  throw new UsageError('Give a secret key file with -k, or set PQKIT_SECRET_KEY.');
+}
+
+function runKeygen(kind: string | undefined, out: string | undefined, force: boolean, high: boolean): void {
+  if (kind !== 'encryption' && kind !== 'signing') throw new UsageError('Say which kind: pqkit keygen encryption, or pqkit keygen signing.');
+  const strength = high ? 'high' : 'standard';
+  const pair = kind === 'encryption' ? generateEncryptionKeys({ strength }) : generateSigningKeys({ strength });
+  if (out === undefined) {
+    // Printing a secret key into a pipe usually means a CI log or a file anyone can read.
+    if (!process.stdout.isTTY) throw new UsageError('Without -o the new secret key is only shown on a terminal. Use -o <name> to write key files.');
+    console.log(`${dim('public key (share this)')}\n${pair.publicKey}\n\n${dim('secret key (keep this private)')}\n${pair.secretKey}`);
+    return;
+  }
+  if (out.endsWith('/')) throw new UsageError('-o takes a name for the pair, not a folder: for example -o keys/mine.');
+  const secretPath = `${out}.key`;
+  const publicPath = `${out}.pub`;
+  for (const path of [publicPath, secretPath]) checkTarget(path, force);
+  // Both files are written out in full before either takes its final name, so a full
+  // disk or a size limit cannot leave half a pair or replace half of an old one.
+  const secretTemporary = writeTemporary(secretPath, `${pair.secretKey}\n`, true);
+  let publicTemporary: string;
+  try {
+    publicTemporary = writeTemporary(publicPath, `${pair.publicKey}\n`, false);
+  } catch (error) {
+    removeTemporary(secretTemporary);
+    throw error;
+  }
+  try {
+    moveIntoPlace(publicTemporary, publicPath, force);
+  } catch (error) {
+    removeTemporary(secretTemporary);
+    throw error;
+  }
+  try {
+    moveIntoPlace(secretTemporary, secretPath, force);
+  } catch (error) {
+    // The public key is already in place and its secret key is not: say so plainly.
+    let removed = false;
+    if (!force) {
+      try {
+        unlinkSync(publicPath);
+        removed = true;
+      } catch {}
+    }
+    const state = removed ? 'No key files were left behind.' : `${shown(publicPath)} was written and has no matching secret key: delete it.`;
+    throw new UsageError(`${error instanceof Error ? error.message : 'Cannot write the secret key.'} ${state}`);
+  }
+  console.log(`${green('Created')} ${shown(out)}.pub ${dim('(share this)')} and ${shown(out)}.key ${dim('(keep this private)')}`);
+}
+
+function severityLabel(severity: Severity): string {
+  if (severity === 'high') return red(bold('HIGH  '));
+  if (severity === 'medium') return yellow(bold('MEDIUM'));
+  return dim(bold('LOW   '));
+}
+
+function printList(lines: string[], showAll: boolean, limit: number): void {
+  const shown = showAll ? lines : lines.slice(0, limit);
+  for (const line of shown) console.log(line);
+  if (shown.length < lines.length) console.log(dim(`        ... and ${lines.length - shown.length} more (use --all)`));
+}
+
+// CI systems read some lines of a log as commands ("::error::" at the start of a line on
+// GitHub, "##vso[" anywhere on Azure). Text from scanned files must never form one.
+const inert = (text: string) => text.replace(/^(\s*):(?=:)/, '$1: ').replace(/##(?=\w*\[)/g, '# #');
+
+function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: string): void {
+  console.log(`\n${bold('pqkit scan')}  ${shown(result.root)}`);
+  console.log(dim(`${result.filesScanned} files read in ${seconds}s`));
+  const { byType, unread, folders } = result.skipped;
+  if (byType > 0) console.log(dim(`${byType} files skipped by type (documentation, images, lockfiles, minified files)`));
+  if (folders.length > 0) {
+    const names = (showAll ? folders : folders.slice(0, 6)).map(inert).join(', ');
+    console.log(dim(`${folders.length} folders skipped by name: ${names}${!showAll && folders.length > 6 ? ', ... (use --all)' : ''}`));
+  }
+  if (unread.length > 0) {
+    console.log(yellow(`${unread.length} files could not be read:`));
+    printList(unread.map((entry) => `        ${inert(entry.file)}  ${dim(`(${entry.reason})`)}`), showAll, 5);
+  }
+  if (result.silenced.length > 0) {
+    console.log(yellow(`${result.silenced.length} findings silenced with pqkit-ignore:`));
+    printList(result.silenced.map((finding) => `        ${inert(finding.file)}:${finding.line}  ${dim(finding.title)}`), showAll, 5);
+  }
+  console.log('');
+
+  const groups = new Map<Kind, Finding[]>();
+  for (const finding of result.findings) {
+    const list = groups.get(finding.kind) ?? [];
+    list.push(finding);
+    groups.set(finding.kind, list);
+  }
+
+  for (const [kind, findings] of groups) {
+    const info = KINDS[kind];
+    console.log(`${severityLabel(info.severity)}  ${bold(info.heading)}  ${dim(`${findings.length} found`)}`);
+    console.log(`        ${info.why}`);
+    console.log(`        ${cyan('Fix:')} ${info.fix}\n`);
+    const shown = showAll ? findings : findings.slice(0, GROUP_LIMIT);
+    for (const finding of shown) {
+      console.log(`        ${inert(finding.file)}${finding.line ? `:${finding.line}` : ''}  ${dim(finding.title)}`);
+      if (finding.excerpt) console.log(`            ${dim(inert(finding.excerpt))}`);
+    }
+    if (shown.length < findings.length) console.log(dim(`        ... and ${findings.length - shown.length} more (use --all)`));
+    console.log('');
+  }
+
+  if (result.quantumSafe.length > 0) {
+    console.log(`${bold('NOTE  ')}  ${bold('Post-quantum names mentioned (not checked to be in use)')}  ${dim(`${result.quantumSafe.length} found`)}`);
+    printList(result.quantumSafe.map((hit) => `        ${inert(hit.file)}:${hit.line}  ${dim(inert(hit.excerpt))}`), showAll, 10);
+    console.log('');
+  }
+
+  const { high, medium, low } = result.summary;
+  if (high + medium + low === 0) {
+    const gaps = [
+      result.silenced.length > 0 ? `${result.silenced.length} silenced` : '',
+      folders.length > 0 ? `${folders.length} folders not checked` : '',
+      byType > 0 ? `${byType} files skipped by type` : '',
+    ].filter(Boolean);
+    if (gaps.length === 0) console.log(`${green('No findings')} in the files that were read. This checks your own source and`);
+    else console.log(`${bold('No findings')} in the files that were read (${gaps.join(', ')}). This checks your own source and`);
+    console.log('config. It cannot see inside installed packages or the HTTPS your hosting provider handles.');
+  } else {
+    console.log(`${bold('Total')}  ${red(`${high} high`)}  ${yellow(`${medium} medium`)}  ${dim(`${low} low`)}`);
+    console.log(dim('This is a text search of your own source and config: each result is a place to look,'));
+    console.log(dim('not proof of a weakness. Add "pqkit-ignore" on a line to silence it.'));
+  }
+}
+
+function inspectFile(path: string): number {
+  let file: number;
+  try {
+    file = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT') throw new UsageError(`No such file: ${shown(path)}`);
+    throw new UsageError(`Cannot read ${shown(path)} (${errorCode(error) ?? 'error'})`);
+  }
+  const header = new Uint8Array(6);
+  let read = 0;
+  try {
+    if (!fstatSync(file).isFile()) throw new UsageError(`Not a file: ${shown(path)}`);
+    read = readSync(file, header, 0, 6, 0);
+  } finally {
+    closeSync(file);
+  }
+  const info = inspect(header.subarray(0, read));
+  if (!info) {
+    console.log(`${shown(path)} is not a pqkit file.`);
+    return 1;
+  }
+  console.log(`${shown(path)}\n  type        ${info.type === 'sealed' ? 'encrypted data' : 'signature'}\n  format      version ${info.version}, suite ${info.suite} (${info.strength} strength)\n  algorithms  ${info.algorithms}`);
+  if (info.algorithms === 'unknown') {
+    console.log('  This copy of pqkit does not understand that version or suite.');
+    return 1;
+  }
+  return 0;
+}
+
+// Which options and how many file names each command takes. Anything else is an error:
+// an option that silently did nothing, or was silently replaced by a later copy, could
+// swap the trusted key or the output path without anyone noticing.
+const COMMANDS: Record<string, { options: string[]; names: [number, number] }> = {
+  keygen: { options: ['out', 'force', 'high'], names: [1, 1] },
+  encrypt: { options: ['recipient', 'out', 'context', 'force'], names: [1, 1] },
+  decrypt: { options: ['key', 'out', 'context', 'force'], names: [1, 1] },
+  sign: { options: ['key', 'out', 'context', 'force'], names: [1, 1] },
+  verify: { options: ['public', 'context'], names: [1, 2] },
+  inspect: { options: [], names: [1, 1] },
+  scan: { options: ['json', 'all', 'fail-on'], names: [0, 1] },
+};
+
+function main(): number {
+  const { values, positionals, tokens } = parseArgs({
+    allowPositionals: true,
+    tokens: true,
+    options: {
+      out: { type: 'string', short: 'o' },
+      recipient: { type: 'string', short: 'r' },
+      key: { type: 'string', short: 'k' },
+      public: { type: 'string', short: 'p' },
+      context: { type: 'string' },
+      force: { type: 'boolean', default: false },
+      high: { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
+      all: { type: 'boolean', default: false },
+      'fail-on': { type: 'string' },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+  });
+  const [command, first, second] = positionals;
+  const force = values.force ?? false;
+  const options = values.context === undefined ? {} : { context: values.context };
+
+  // Help is only an answer to a bare "pqkit" or "pqkit help": a command line that lost
+  // its command must not look like a check that passed.
+  if (command === undefined || command === 'help') {
+    const bare = tokens.every((token) => (token.kind === 'option' ? token.name === 'help' : token.kind === 'positional' && token.index === 0));
+    if (!bare) throw new UsageError('No command was given. Run "pqkit help".');
+    console.log(HELP);
+    return 0;
+  }
+  // A stray --help must never turn a failed check into exit code 0.
+  if (values.help) throw new UsageError('--help cannot be combined with a command. Run "pqkit help".');
+  if (!Object.hasOwn(COMMANDS, command)) throw new UsageError(`Unknown command "${shown(command).slice(0, 40)}". Run pqkit help.`);
+  const rules = COMMANDS[command];
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    if (token.kind !== 'option') continue;
+    if (seen.has(token.name)) throw new UsageError(`--${token.name} was given more than once.`);
+    if (!rules.options.includes(token.name)) throw new UsageError(`--${token.name} cannot be used with "${command}".`);
+    seen.add(token.name);
+  }
+  if (positionals.length - 1 > rules.names[1]) throw new UsageError(`Too many arguments for "${command}". If a file name starts with a dash, put -- before it.`);
+  for (const name of ['out', 'key', 'recipient', 'public'] as const) {
+    if (values[name] === '') throw new UsageError(`--${name} was given an empty value.`);
+    // "-o=name" is read by the option parser as the value "=name".
+    if (values[name]?.startsWith('=')) throw new UsageError(`Write the value of --${name} after a space, without "=".`);
+  }
+  // Node replaces bytes that are not valid text, so such a name would open a different file.
+  for (const name of [...positionals, values.out, values.key, values.recipient, values.public]) {
+    if (name?.includes('\ufffd')) throw new UsageError('A file name is not valid text. Rename the file.');
+  }
+  // The same replacement would make different contexts equal.
+  if (values.context === '') throw new UsageError('--context was given an empty value.');
+  if (values.context?.includes('\ufffd')) throw new UsageError('--context must be valid text.');
+
+  switch (command) {
+    case 'keygen':
+      runKeygen(first, values.out, force, values.high ?? false);
+      return 0;
+
+    case 'encrypt': {
+      if (!first) throw new UsageError('Which file? pqkit encrypt -r <public key> <file>');
+      const output = values.out ?? `${first}.pqk`;
+      refuseOverwrite(output, first, values.recipient);
+      checkTarget(output, force);
+      writeOutput(output, seal(readInput(first), publicKeyFrom(values.recipient, '-r'), options), force);
+      console.log(`${green('Encrypted')} ${shown(first)} -> ${shown(output)}`);
+      return 0;
+    }
+
+    case 'decrypt': {
+      if (!first) throw new UsageError('Which file? pqkit decrypt -k <key file> <file>');
+      const output = values.out ?? (first.endsWith('.pqk') && !/(^|\/)\.pqk$/.test(first) ? first.slice(0, -4) : `${first}.out`);
+      refuseOverwrite(output, first, values.key);
+      checkTarget(output, force);
+      writeOutput(output, open(readInput(first, SEAL_OVERHEAD.high), secretKeyFrom(values.key), options), force, true);
+      console.log(`${green('Decrypted')} ${shown(first)} -> ${shown(output)}`);
+      return 0;
+    }
+
+    case 'sign': {
+      if (!first) throw new UsageError('Which file? pqkit sign -k <key file> <file>');
+      const output = values.out ?? `${first}.sig`;
+      refuseOverwrite(output, first, values.key);
+      checkTarget(output, force);
+      writeOutput(output, sign(readInput(first), secretKeyFrom(values.key), options), force);
+      console.log(`${green('Signed')} ${shown(first)} -> ${shown(output)}`);
+      return 0;
+    }
+
+    case 'verify': {
+      if (!first) throw new UsageError('Which file? pqkit verify -p <public key> <file> [signature file]');
+      const valid = verify(readInput(second ?? `${first}.sig`), readInput(first), publicKeyFrom(values.public, '-p'), options);
+      // Scripts should use the exit code. The two messages share no word, so a careless
+      // text match on one can never be satisfied by the other.
+      console.log(valid ? `${green('Valid')} signature for ${shown(first)}` : `${red('FAILED')}: the signature does not match ${shown(first)}`);
+      return valid ? 0 : 1;
+    }
+
+    case 'inspect':
+      if (!first) throw new UsageError('Which file? pqkit inspect <file>');
+      return inspectFile(first);
+
+    case 'scan': {
+      const target = first ?? '.';
+      if (!existsSync(target)) throw new UsageError(`No such folder: ${shown(target)}`);
+      const failOn = values['fail-on'];
+      if (failOn !== undefined && !['high', 'medium', 'low'].includes(failOn)) throw new UsageError('--fail-on takes high, medium or low.');
+      const started = performance.now();
+      const result = scan(target);
+      if (values.json) console.log(JSON.stringify(result, null, 2));
+      else printScan(result, values.all ?? false, ((performance.now() - started) / 1000).toFixed(2));
+      const { high, medium, low } = result.summary;
+      const failing = failOn === 'high' ? high : failOn === 'medium' ? high + medium : failOn === 'low' ? high + medium + low : 0;
+      return failing > 0 ? 1 : 0;
+    }
+
+    default:
+      throw new UsageError('Unknown command. Run pqkit help.');
+  }
+}
+
+// Every failure exits with 2, so a crash can never be mistaken for "invalid signature" (1)
+// or, worse, success (0).
+try {
+  process.exitCode = main();
+} catch (error) {
+  const known = error instanceof UsageError || error instanceof PqkitError;
+  const code = errorCode(error);
+  const message = known || typeof code === 'string' ? String((error as Error).message).replace(/^pqkit: /, '') : 'unexpected failure';
+  const label = process.stderr.isTTY && !process.env.NO_COLOR ? '\x1b[31mError:\x1b[0m' : 'Error:';
+  console.error(`${label} ${shown(message)}`);
+  process.exitCode = 2;
+}
