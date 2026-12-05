@@ -226,7 +226,7 @@ export const RULES: Rule[] = [
 ];
 
 // Names with a parameter set, so that "kyberpunk" or a to-do note is not listed as use.
-export const QUANTUM_SAFE = /\b(?:ml[-_]?kem|kyber)[-_]?(?:512|768|1024)(?!\d)|\bml[-_]?dsa[-_]?(?:44|65|87)(?!\d)|\bdilithium[235]\b|\bslh[-_]?dsa\b|\bsphincs\+|\bX25519MLKEM768\b|\bmlkem768x25519\b|\bfrom ['"]pqkit['"]/i;
+export const QUANTUM_SAFE = /\b(?:ml[-_]?kem|kyber)[-_]?(?:512|768|1024)(?!\d)|\bml[-_]?dsa[-_]?(?:44|65|87)(?!\d)|\bdilithium[235]\b|\bslh[-_]?dsa\b|\bsphincs\+|\bX25519MLKEM768\b|\bmlkem768x25519\b|\bfrom ['"]pq(?:tool)?kit['"]/i;
 
 // A key-exchange setting is not reported when everything it lists is a hybrid.
 export const HYBRID_NAME = /mlkem|kyber|sntrup/i;

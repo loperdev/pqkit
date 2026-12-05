@@ -1,5 +1,5 @@
 {
-  "name": "pqkit",
+  "name": "pqtoolkit",
   "version": "0.1.0",
   "description": "Quantum-safe encryption and signatures in a few lines, plus a scanner that finds the old algorithms in a codebase.",
   "license": "Apache-2.0",
@@ -34,7 +34,8 @@
     }
   },
   "bin": {
-    "pqkit": "dist/cli.js"
+    "pqkit": "dist/cli.js",
+    "pqtoolkit": "dist/cli.js"
   },
   "files": [
     "dist",

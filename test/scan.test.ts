@@ -344,7 +344,7 @@ describe('scan', () => {
     mkdirSync(join(root, 'src'));
     mkdirSync(join(root, 'node_modules', 'dep'), { recursive: true });
     writeFileSync(join(root, 'src', 'auth.ts'), "jwt.sign(p, k, { algorithm: 'RS256' })\nconst e = createECDH('secp256k1')\n");
-    writeFileSync(join(root, 'src', 'safe.ts'), "import { seal } from 'pqkit'\n");
+    writeFileSync(join(root, 'src', 'safe.ts'), "import { seal } from 'pqtoolkit'\n");
     writeFileSync(join(root, 'node_modules', 'dep', 'index.js'), "createECDH('secp256k1')\n");
     writeFileSync(join(root, 'README.md'), 'We use RS256 and ECDH.\n');
     writeFileSync(join(root, 'package-lock.json'), '{"x":"RS256"}\n');
@@ -376,7 +376,7 @@ describe('scan', () => {
       'src/auth.ts:1:jwt-algorithm:medium',
     ]);
     expect(result.summary).toEqual({ high: 3, medium: 4, low: 0 });
-    expect(result.quantumSafe).toEqual([{ file: 'src/safe.ts', line: 1, excerpt: "import { seal } from 'pqkit'" }]);
+    expect(result.quantumSafe).toEqual([{ file: 'src/safe.ts', line: 1, excerpt: "import { seal } from 'pqtoolkit'" }]);
     expect(result.filesScanned).toBe(10);
   });
 

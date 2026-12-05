@@ -19,8 +19,12 @@ Both halves of a signature must verify. Data is encrypted with ChaCha20-Poly1305
 ## Install
 
 ```sh
-npm install pqkit
+npm install pqtoolkit
 ```
+
+The npm package is called `pqtoolkit` (npm would not accept `pqkit`: too close to
+another package's name). The command it installs is `pqkit`, and `npx pqtoolkit`
+runs the same command without installing.
 
 Works in Node 22.12 or later, browsers and React Native. The environment must
 provide `crypto.getRandomValues`, `TextEncoder`, `TextDecoder`, `BigInt`,
@@ -44,7 +48,7 @@ another thread is writing: pqkit would sign or seal a mix of old and new bytes.
 ## Encrypt
 
 ```ts
-import { generateEncryptionKeys, seal, open, bytesToString } from 'pqkit';
+import { generateEncryptionKeys, seal, open, bytesToString } from 'pqtoolkit';
 
 const { publicKey, secretKey } = generateEncryptionKeys();
 
@@ -66,7 +70,7 @@ is not valid Unicode is refused, so that two different strings can never produce
 the same bytes. To store the result as text:
 
 ```ts
-import { toBase64Url, fromBase64Url } from 'pqkit';
+import { toBase64Url, fromBase64Url } from 'pqtoolkit';
 
 const column = toBase64Url(sealed);
 const again = open(fromBase64Url(column), secretKey);
@@ -78,7 +82,7 @@ to hold the key that reads it.
 ## Sign
 
 ```ts
-import { generateSigningKeys, sign, verify } from 'pqkit';
+import { generateSigningKeys, sign, verify } from 'pqtoolkit';
 
 const { publicKey, secretKey } = generateSigningKeys();
 
@@ -101,7 +105,7 @@ as an identifier. Verify the exact bytes you received, then parse those same byt
 ### Signing and encrypting together
 
 ```ts
-import { sealSigned, openSigned } from 'pqkit';
+import { sealSigned, openSigned } from 'pqtoolkit';
 
 const blob = sealSigned('wire 10 to bob', bob.publicKey, alice.secretKey);
 const message = openSigned(blob, bob.secretKey, alice.publicKey); // throws unless Alice signed it for Bob
@@ -189,17 +193,17 @@ the slowest operation. Measure on the hardware you will run on.
 ## Command line
 
 ```sh
-npx pqkit keygen encryption -o alice     # alice.pub, alice.key
-npx pqkit encrypt -r alice.pub report.pdf
-npx pqkit decrypt -k alice.key report.pdf.pqk -o report.copy.pdf
+npx pqtoolkit keygen encryption -o alice     # alice.pub, alice.key
+npx pqtoolkit encrypt -r alice.pub report.pdf
+npx pqtoolkit decrypt -k alice.key report.pdf.pqk -o report.copy.pdf
 
-npx pqkit keygen signing -o release
-npx pqkit sign -k release.key app.zip
-npx pqkit verify -p release.pub app.zip
+npx pqtoolkit keygen signing -o release
+npx pqtoolkit sign -k release.key app.zip
+npx pqtoolkit verify -p release.pub app.zip
 
 # sign and encrypt in one file; the reader must name the sender
-npx pqkit encrypt -r alice.pub --sign-key release.key report.pdf
-npx pqkit decrypt -k alice.key --from release.pub report.pdf.pqk -o report.copy.pdf
+npx pqtoolkit encrypt -r alice.pub --sign-key release.key report.pdf
+npx pqtoolkit decrypt -k alice.key --from release.pub report.pdf.pqk -o report.copy.pdf
 ```
 
 Add `--high` to `keygen` for high-strength keys.
@@ -216,7 +220,7 @@ script, check a download like this:
 
 ```sh
 set -eu
-if npx pqkit verify -p ./release.pub -- "$FILE"; then
+if npx pqtoolkit verify -p ./release.pub -- "$FILE"; then
   install "$FILE"
 fi
 ```
@@ -233,7 +237,7 @@ only on a terminal.
 ## Find what needs migrating
 
 ```sh
-npx pqkit scan .
+npx pqtoolkit scan .
 ```
 
 Lists where a project uses RSA, elliptic curves and Diffie-Hellman, grouped by
@@ -306,7 +310,7 @@ folder or assemble an algorithm name at run time. Use `--fail-on` to catch
 honest mistakes, not as a security boundary.
 
 ```ts
-import { scan } from 'pqkit/scan';
+import { scan } from 'pqtoolkit/scan';
 
 const { findings, summary } = scan('./src');
 ```
