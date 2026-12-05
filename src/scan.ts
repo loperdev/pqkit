@@ -1,10 +1,13 @@
 import { closeSync, constants, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs';
-import { extname, join, relative, resolve } from 'node:path';
+import { basename, extname, join, relative, resolve } from 'node:path';
 import { anyOf, requiredStrings } from './prefilter.js';
 import { HYBRID_NAME, HYBRID_RULES, KINDS, QUANTUM_SAFE, RULES } from './rules.js';
 import type { Kind, Severity } from './rules.js';
+import { isLockfile, isManifest, scanDependencies } from './dependencies.js';
 
 export { KINDS } from './rules.js';
+export { toCbom } from './cbom.js';
+export type { CbomOptions } from './cbom.js';
 export { toSarif } from './sarif.js';
 export type { Kind, Severity } from './rules.js';
 
@@ -56,7 +59,7 @@ const SKIP_DIRECTORIES = new Set([
   'coverage', 'vendor', 'Pods', 'DerivedData', '.venv', 'venv', '__pycache__', 'target', '.gradle', '.idea',
 ]);
 
-const SKIP_FILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'Podfile.lock', 'Cargo.lock', 'go.sum', 'poetry.lock']);
+const SKIP_FILES = new Set(['bun.lockb', 'Podfile.lock']);
 
 const SKIP_EXTENSIONS = new Set([
   '.md', '.mdx', '.txt', '.rst', '.map', '.snap', '.svg', '.css', '.scss', '.less',
@@ -152,7 +155,8 @@ function listFiles(root: string): { files: string[]; byType: number; folders: st
         if (SKIP_DIRECTORIES.has(entry.name)) folders.push(printable(relative(root, path)));
         else pending.push(path);
       } else if (entry.isFile()) {
-        if (SKIP_FILES.has(entry.name) || entry.name.includes('.min.') || SKIP_EXTENSIONS.has(extname(entry.name).toLowerCase())) byType++;
+        if (isManifest(entry.name)) files.push(path);
+        else if (SKIP_FILES.has(entry.name) || entry.name.includes('.min.') || SKIP_EXTENSIONS.has(extname(entry.name).toLowerCase())) byType++;
         else files.push(path);
       } else if (entry.isSymbolicLink()) {
         links.push(path);
@@ -408,8 +412,29 @@ export function scan(path: string, options: ScanOptions = {}): ScanResult {
     // A file read in two encodings must not report the same thing twice.
     const seen = new Set<string>();
     const fresh = (key: string) => !seen.has(key) && seen.add(key) !== undefined;
+    const base = basename(file);
+    // Lockfiles, and manifests of a type that is otherwise skipped (requirements.txt), are
+    // read for package names only.
+    const lockfile = isLockfile(base) || SKIP_EXTENSIONS.has(extname(base).toLowerCase());
+    for (const hit of scanDependencies(texts[0], base)) {
+      const finding: Finding = {
+        rule: 'dependency',
+        kind: 'dependency',
+        severity: KINDS.dependency.severity,
+        title: `${printable(hit.name)} (${hit.ecosystem}${hit.locked ? ', lockfile' : ''})`,
+        file: name,
+        line: hit.line,
+        excerpt: tidy(hit.text),
+      };
+      seen.add(`d:${hit.line}`);
+      (IGNORE_MARKER.test(hit.text) ? silenced : findings).push(finding);
+    }
     for (const text of texts) {
+      if (lockfile) break;
       const result = scanText(text, name);
+      // A manifest line already listed as a dependency is not listed again as a library name.
+      result.findings = result.findings.filter((finding) => !(finding.rule === 'classical-library' && seen.has(`d:${finding.line}`)));
+      result.silenced = result.silenced.filter((finding) => !(finding.rule === 'classical-library' && seen.has(`d:${finding.line}`)));
       for (const finding of result.findings) if (fresh(`f:${finding.line}:${finding.rule}`)) findings.push(finding);
       for (const finding of result.silenced) if (fresh(`s:${finding.line}:${finding.rule}`)) silenced.push(finding);
       for (const hit of result.quantumSafe) if (fresh(`q:${hit.line}`)) quantumSafe.push(hit);

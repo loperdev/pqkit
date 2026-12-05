@@ -245,8 +245,18 @@ configuration:
 - **Medium**: signatures, keys and certificates. At risk once a quantum computer exists.
 - **Low**: 128-bit symmetric keys.
 
-Use `--json` for tooling, `--sarif` for GitHub code scanning and other dashboards
-that read SARIF 2.1.0, and `--fail-on high` to fail a CI build. Put
+It also reads dependency manifests and lockfiles (npm, PyPI, Go, crates.io,
+RubyGems, Packagist, Maven and NuGet) and lists, as low findings, the packages
+that implement RSA, elliptic curves or Diffie-Hellman. The list of packages is
+short and hand-picked, so it is a starting point and not a complete audit of your
+dependencies.
+
+Output formats: `--json` for tooling, `--sarif` (SARIF 2.1.0) for GitHub code
+scanning and similar dashboards, and `--cbom` for a CycloneDX 1.6 cryptography
+bill of materials, the inventory format many compliance programmes ask for. The
+CBOM has one entry per kind of finding with every location as evidence; because
+the scanner matches text, an entry names what a rule looks for, not one exact
+algorithm and key size. Use `--fail-on high` to fail a CI build. Put
 `pqkit-ignore` on a line, as a word of its own, to silence it; the report lists
 every silenced finding, so a reviewer can see when one is added.
 
@@ -272,7 +282,7 @@ Advanced Security.
 The scanner is a text search of your own source and config. Each result is a place
 to look, not proof of a weakness, and a clean result is not proof of safety: code
 that builds an algorithm name at run time will not be found. It does not look
-inside installed packages, and it cannot see the HTTPS your hosting provider
+inside installed packages (only at their names in manifests and lockfiles), and it cannot see the HTTPS your hosting provider
 handles.
 
 It is built to be run on code you do not trust. It never follows symbolic links

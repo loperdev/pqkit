@@ -1,4 +1,4 @@
-export type Kind = 'unchecked' | 'key-exchange' | 'signature' | 'key-material' | 'symmetric';
+export type Kind = 'unchecked' | 'key-exchange' | 'signature' | 'key-material' | 'symmetric' | 'dependency';
 export type Severity = 'high' | 'medium' | 'low';
 
 export interface Rule {
@@ -40,6 +40,12 @@ export const KINDS: Record<Kind, { severity: Severity; heading: string; why: str
     heading: 'Symmetric encryption',
     why: 'Quantum search weakens 128-bit keys; 256-bit keys keep a comfortable margin.',
     fix: 'Use AES-256 or ChaCha20-Poly1305.',
+  },
+  dependency: {
+    severity: 'low',
+    heading: 'Dependencies that implement classical cryptography',
+    why: 'These packages provide RSA, elliptic-curve or Diffie-Hellman operations. Where your own code calls them is listed above when it was found; a package in a lockfile only may be used by another dependency.',
+    fix: 'Check whether each one has a post-quantum or hybrid mode and plan the upgrade. For a lockfile-only entry, find which direct dependency brings it in.',
   },
 };
 

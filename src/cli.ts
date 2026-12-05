@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { closeSync, constants, copyFileSync, existsSync, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,6 +16,7 @@ import {
   sign,
   verify,
 } from './index.js';
+import { toCbom } from './cbom.js';
 import { toSarif } from './sarif.js';
 import { KINDS, printable, redact, scan } from './scan.js';
 import type { Finding, Kind, Severity } from './scan.js';
@@ -56,6 +57,7 @@ ${bold('Migration')}
   pqkit scan [folder]                   find the old algorithms in a codebase
       --json                            machine-readable output
       --sarif                           SARIF 2.1.0, for GitHub code scanning
+      --cbom                            CycloneDX 1.6 cryptography bill of materials
       --all                             list every finding
       --fail-on <high|medium|low>       exit 1 at this severity or above (for CI)
 
@@ -426,7 +428,7 @@ const COMMANDS: Record<string, { options: string[]; names: [number, number] }> =
   sign: { options: ['key', 'out', 'context', 'force'], names: [1, 1] },
   verify: { options: ['public', 'context'], names: [1, 2] },
   inspect: { options: [], names: [1, 1] },
-  scan: { options: ['json', 'sarif', 'all', 'fail-on'], names: [0, 1] },
+  scan: { options: ['json', 'sarif', 'cbom', 'all', 'fail-on'], names: [0, 1] },
 };
 
 function main(): number {
@@ -445,6 +447,7 @@ function main(): number {
       high: { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
       sarif: { type: 'boolean', default: false },
+      cbom: { type: 'boolean', default: false },
       all: { type: 'boolean', default: false },
       'fail-on': { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
@@ -562,11 +565,12 @@ function main(): number {
       if (!existsSync(target)) throw new UsageError(`No such folder: ${shown(target)}`);
       const failOn = values['fail-on'];
       if (failOn !== undefined && !['high', 'medium', 'low'].includes(failOn)) throw new UsageError('--fail-on takes high, medium or low.');
-      if (values.json && values.sarif) throw new UsageError('Choose one of --json and --sarif.');
+      if ([values.json, values.sarif, values.cbom].filter(Boolean).length > 1) throw new UsageError('Choose one of --json, --sarif and --cbom.');
       const started = performance.now();
       const result = scan(target);
       if (values.json) console.log(JSON.stringify(result, null, 2));
       else if (values.sarif) console.log(JSON.stringify(toSarif(result, packageVersion()), null, 2));
+      else if (values.cbom) console.log(JSON.stringify(toCbom(result, packageVersion(), { serialNumber: `urn:uuid:${randomUUID()}`, timestamp: new Date().toISOString() }), null, 2));
       else printScan(result, values.all ?? false, ((performance.now() - started) / 1000).toFixed(2));
       const { high, medium, low } = result.summary;
       const failing = failOn === 'high' ? high : failOn === 'medium' ? high + medium : failOn === 'low' ? high + medium + low : 0;

@@ -1,0 +1,9 @@
+pqkit
+Copyright 2026 Devendra Vyas
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+The test vectors under test/wycheproof come from Project Wycheproof (Apache
+License 2.0) and those under test/acvp from the NIST ACVP-Server repository; each
+folder has its own README with the source and licence. They are not part of the
+published npm package.

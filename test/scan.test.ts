@@ -364,7 +364,7 @@ describe('scan', () => {
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-  it('reads source files whatever their encoding, and skips dependencies, docs and lockfiles', () => {
+  it('reads source files whatever their encoding, skips dependencies and docs, and reads lockfiles for package names only', () => {
     const result = scan(root);
     expect(result.findings.map((f) => `${f.file}:${f.line}:${f.rule}:${f.severity}`)).toEqual([
       'huge.dat:1:ecdh:high',
@@ -377,14 +377,14 @@ describe('scan', () => {
     ]);
     expect(result.summary).toEqual({ high: 3, medium: 4, low: 0 });
     expect(result.quantumSafe).toEqual([{ file: 'src/safe.ts', line: 1, excerpt: "import { seal } from 'pqkit'" }]);
-    expect(result.filesScanned).toBe(9);
+    expect(result.filesScanned).toBe(10);
   });
 
   it('says what it did not read', () => {
     const { skipped } = scan(root);
     expect(skipped.unread).toEqual([{ file: 'src/link.js', reason: 'symbolic link' }, { file: 'src/linkdir', reason: 'symbolic link' }]);
     expect(skipped.folders).toEqual(['build', 'node_modules']);
-    expect(skipped.byType).toBe(3);
+    expect(skipped.byType).toBe(2);
   });
 
   it('reports a source file it could not read as a finding, so a gate cannot pass on it', () => {
@@ -483,5 +483,85 @@ describe('SARIF output', () => {
     const finding = { rule: 'unchecked', kind: 'unchecked' as const, severity: 'high' as const, title: 'Could not be read', file: 'big.js', line: 0, excerpt: '' };
     const log = toSarif({ root: '.', filesScanned: 0, skipped: { byType: 0, unread: [], folders: [] }, silenced: [], findings: [finding], quantumSafe: [], summary: { high: 1, medium: 0, low: 0 } }, '1') as any;
     expect(log.runs[0].results[0].locations[0].physicalLocation.region).toBeUndefined();
+  });
+});
+
+describe('dependency scanning', () => {
+  const files: Record<string, string> = {
+    'package.json': '{\n  "name": "jose",\n  "scripts": { "jose": "echo" },\n  "dependencies": {\n    "express": "4.0.0",\n    "jsonwebtoken": "^9.0.0",\n    "@noble/curves": "2.4.0"\n  }\n}\n',
+    'package-lock.json': '{\n  "packages": {\n    "node_modules/elliptic": {\n      "version": "6.5.4"\n    },\n    "node_modules/a/node_modules/elliptic": {\n      "version": "6.5.4"\n    },\n    "node_modules/left-pad": {\n      "integrity": "sha512-publicEncrypt-RSA-OAEP"\n    }\n  }\n}\n',
+    'requirements.txt': 'flask==3.0\nPyJWT[crypto]>=2\ncryptography\nrsautils==1\n',
+    'pyproject.toml': '[project]\nname = "rsa"\ndependencies = [\n  "paramiko>=3",\n]\n',
+    'go.mod': 'module example.com/x\n\nrequire (\n\tgithub.com/golang-jwt/jwt/v5 v5.2.0\n\tgolang.org/x/text v0.3.0\n)\n',
+    'Cargo.toml': '[dependencies]\nserde = "1"\nrsa = "0.9"\nring-buffer = "1"\n[dependencies.ed25519-dalek]\nversion = "2"\n',
+    'Gemfile': "source 'https://rubygems.org'\ngem 'rails'\ngem 'jwt', '~> 2.7'\n",
+    'composer.json': '{\n  "require": {\n    "firebase/php-jwt": "^6.0"\n  }\n}\n',
+    'pom.xml': '<dependency>\n  <groupId>org.bouncycastle</groupId>\n  <artifactId>bcprov-jdk18on</artifactId>\n</dependency>\n',
+    'app.csproj': '<ItemGroup>\n  <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.0.0" />\n</ItemGroup>\n',
+    'ignored/requirements.txt': 'cryptography  # pqkit-ignore\n',
+  };
+  let folder: string;
+  let result: ReturnType<typeof scan>;
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'pqkit-deps-'));
+    mkdirSync(join(folder, 'ignored'));
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
+    result = scan(folder);
+  });
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('lists the classical-cryptography packages of eight ecosystems, once per file', () => {
+    const found = result.findings.filter((finding) => finding.kind === 'dependency').map((finding) => `${finding.file}:${finding.line} ${finding.title}`).sort();
+    expect(found).toEqual([
+      'Cargo.toml:3 rsa (crates.io)',
+      'Cargo.toml:5 ed25519-dalek (crates.io)',
+      'Gemfile:3 jwt (RubyGems)',
+      'app.csproj:2 System.IdentityModel.Tokens.Jwt (NuGet)',
+      'composer.json:3 firebase/php-jwt (Packagist)',
+      'go.mod:4 github.com/golang-jwt/jwt (Go)',
+      'package-lock.json:3 elliptic (npm, lockfile)',
+      'package.json:6 jsonwebtoken (npm)',
+      'package.json:7 @noble/curves (npm)',
+      'pom.xml:3 bcprov-jdk18on (Maven)',
+      'pyproject.toml:4 paramiko (PyPI)',
+      'requirements.txt:2 PyJWT (PyPI)',
+      'requirements.txt:3 cryptography (PyPI)',
+    ].sort());
+    expect(result.findings.filter((finding) => finding.kind === 'dependency').every((finding) => finding.severity === 'low')).toBe(true);
+  });
+
+  it('reads only package names from a lockfile, and reports a manifest line once', () => {
+    expect(result.findings.filter((finding) => finding.file === 'package-lock.json').map((finding) => finding.rule)).toEqual(['dependency']);
+    expect(result.findings.filter((finding) => finding.file === 'package.json' && finding.line === 7).length).toBe(1);
+  });
+
+  it('honours pqkit-ignore and still lists what was silenced', () => {
+    expect(result.silenced.map((finding) => `${finding.file} ${finding.title}`)).toContain('ignored/requirements.txt cryptography (PyPI)');
+  });
+
+  it('writes a CycloneDX 1.6 CBOM with assets, libraries and their locations', async () => {
+    const { toCbom } = await import('../src/scan.js');
+    const source = scanText('crypto.publicEncrypt(key, data);\nconst c = crypto.createCipheriv("aes-128-gcm", k, iv);\ncrypto.publicEncrypt(key, more);', 'src\\a.js');
+    const all = { ...result, findings: [...result.findings, ...source.findings, { rule: 'unread-source', kind: 'unchecked' as const, severity: 'high' as const, title: 'Not read', file: 'big.js', line: 0, excerpt: '' }] };
+    const bom = toCbom(all, '9.9.9', { serialNumber: 'urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79', timestamp: '2026-12-05T12:00:00.000Z' }) as any;
+    expect(bom).toMatchObject({ bomFormat: 'CycloneDX', specVersion: '1.6', version: 1, serialNumber: 'urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79' });
+    expect(bom.metadata.tools.components[0]).toEqual({ type: 'application', name: 'pqkit', version: '9.9.9' });
+    const refs = bom.components.map((component: any) => component['bom-ref']);
+    expect(new Set(refs).size).toBe(refs.length);
+    const rsa = bom.components.find((component: any) => component['bom-ref'] === 'pqkit:rsa-encryption');
+    expect(rsa.type).toBe('cryptographic-asset');
+    expect(rsa.cryptoProperties).toEqual({ assetType: 'algorithm', algorithmProperties: { primitive: 'pke', cryptoFunctions: ['encrypt', 'decrypt'], nistQuantumSecurityLevel: 0 } });
+    expect(rsa.evidence.occurrences).toEqual([{ location: 'src/a.js', line: 1 }, { location: 'src/a.js', line: 3 }]);
+    const aes = bom.components.find((component: any) => component['bom-ref'] === 'pqkit:aes-128');
+    expect(aes.cryptoProperties.algorithmProperties).toMatchObject({ primitive: 'block-cipher', parameterSetIdentifier: '128', nistQuantumSecurityLevel: 1 });
+    const library = bom.components.find((component: any) => component.name === 'jsonwebtoken');
+    expect(library).toMatchObject({ type: 'library', evidence: { occurrences: [{ location: 'package.json', line: 6 }] } });
+    expect(library.cryptoProperties).toBeUndefined();
+    expect(bom.components.some((component: any) => component.name === 'Not read')).toBe(false);
+    expect(bom.metadata.properties).toContainEqual({ name: 'pqkit:notChecked', value: '1' });
+    for (const component of bom.components) {
+      expect(typeof component.name).toBe('string');
+      for (const entry of component.evidence.occurrences) expect(typeof entry.location).toBe('string');
+    }
   });
 });
