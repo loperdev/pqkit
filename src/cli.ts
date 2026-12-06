@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { randomBytes, randomUUID } from 'node:crypto';
 import { closeSync, constants, copyFileSync, existsSync, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   PqkitError,
@@ -422,6 +422,14 @@ function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: s
   }
 }
 
+// Code scanning reads locations as paths from the repository root, which in CI is the
+// working directory. A folder outside it keeps paths relative to itself.
+function sarifBase(target: string): string {
+  if (!statSync(target).isDirectory()) return '';
+  const base = relative(process.cwd(), resolve(target));
+  return base.startsWith('..') || isAbsolute(base) ? '' : base;
+}
+
 function inspectFile(path: string): number {
   let file: number;
   try {
@@ -603,7 +611,7 @@ function main(): number {
       const started = performance.now();
       const result = scan(target, { tests: !values['no-tests'] });
       if (values.json) console.log(JSON.stringify(result, null, 2));
-      else if (values.sarif) console.log(JSON.stringify(toSarif(result, packageVersion()), null, 2));
+      else if (values.sarif) console.log(JSON.stringify(toSarif(result, packageVersion(), sarifBase(target)), null, 2));
       else if (values.cbom) console.log(JSON.stringify(toCbom(result, packageVersion(), { serialNumber: `urn:uuid:${randomUUID()}`, timestamp: new Date().toISOString() }), null, 2));
       else printScan(result, values.all ?? false, ((performance.now() - started) / 1000).toFixed(2));
       const { high, medium, low } = result.summary;

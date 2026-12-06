@@ -1,6 +1,6 @@
 {
   "name": "pqtoolkit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Quantum-safe encryption and signatures in a few lines, plus a scanner that finds the old algorithms in a codebase.",
   "license": "Apache-2.0",
   "author": "Devendra Vyas",

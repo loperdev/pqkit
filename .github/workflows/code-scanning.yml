@@ -1,12 +1,12 @@
 name: Code scanning
 
-# Runs the published Action against a small fixture and uploads the result, so the
+# Runs the Action against a small fixture and uploads the result, so the
 # upload to GitHub code scanning is exercised for real.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/code-scanning.yml', 'action.yml']
+    paths: ['.github/workflows/code-scanning.yml', 'action.yml', 'src/sarif.ts']
 
 permissions:
   contents: read
@@ -16,9 +16,9 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: loperdev/pqkit@v0.1.1
+      - uses: ./
         with:
           path: test/fixtures/action

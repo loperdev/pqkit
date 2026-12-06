@@ -29,7 +29,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: '24'
     - name: Build pqkit
@@ -62,7 +62,7 @@ runs:
         node "$PQKIT_CLI" scan "$PQKIT_PATH" || true
     - name: Upload to code scanning
       if: inputs.upload == 'true'
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ inputs.sarif-file }}
         category: pqkit

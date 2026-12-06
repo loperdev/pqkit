@@ -291,7 +291,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: loperdev/pqkit@v0.1.1
+  - uses: loperdev/pqkit@v0.1.2
     with:
       fail-on: high        # optional: fail the job on high findings
 ```

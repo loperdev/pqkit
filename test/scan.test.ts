@@ -703,3 +703,21 @@ describe('comments', () => {
     }
   });
 });
+
+describe('SARIF locations', () => {
+  it('are paths from the working directory when a folder beneath it is scanned', async () => {
+    const { toSarif } = await import('../src/scan.js');
+    const result = scan(new URL('./fixtures/action', import.meta.url).pathname);
+    const uris = (base?: string) => (toSarif(result, '1', base) as any).runs[0].results.map((r: any) => r.locations[0].physicalLocation.artifactLocation.uri);
+    expect(uris()).toEqual(['legacy.js', 'legacy.js']);
+    expect(uris('.')).toEqual(['legacy.js', 'legacy.js']);
+    expect(uris('test/fixtures/action')).toEqual(['test/fixtures/action/legacy.js', 'test/fixtures/action/legacy.js']);
+    expect(uris('a b\\c/')).toEqual(['a%20b/c/legacy.js', 'a%20b/c/legacy.js']);
+    const cli = new URL('../dist/cli.js', import.meta.url).pathname;
+    const run = (cwd: string, target: string) => JSON.parse(spawnSync(process.execPath, [cli, 'scan', target, '--sarif'], { cwd, encoding: 'utf8' }).stdout).runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri;
+    const root = new URL('..', import.meta.url).pathname;
+    expect(run(root, 'test/fixtures/action')).toBe('test/fixtures/action/legacy.js');
+    expect(run(join(root, 'test/fixtures/action'), '.')).toBe('legacy.js');
+    expect(run(tmpdir(), join(root, 'test/fixtures/action'))).toBe('legacy.js');
+  });
+});

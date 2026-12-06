@@ -19,7 +19,10 @@ function fingerprint(finding: Finding): string {
   return hash.toString(16).padStart(8, '0');
 }
 
-export function toSarif(result: ScanResult, version: string): object {
+// base: the scanned folder's path from the repository root, so that locations are
+// relative to the repository and not to the folder that was scanned.
+export function toSarif(result: ScanResult, version: string, base = ''): object {
+  const prefix = base === '' || base === '.' ? '' : `${uri(base).replace(/\/+$/, '')}/`;
   const used = new Map<string, Finding>();
   for (const finding of result.findings) if (!used.has(finding.rule)) used.set(finding.rule, finding);
   const order = [...RULES.map((rule) => rule.id).filter((id) => used.has(id)), ...[...used.keys()].filter((id) => !RULES.some((rule) => rule.id === id))];
@@ -47,7 +50,7 @@ export function toSarif(result: ScanResult, version: string): object {
     locations: [
       {
         physicalLocation: {
-          artifactLocation: { uri: uri(finding.file), uriBaseId: '%SRCROOT%' },
+          artifactLocation: { uri: prefix + uri(finding.file), uriBaseId: '%SRCROOT%' },
           ...(finding.line > 0 ? { region: { startLine: finding.line } } : {}),
         },
       },
