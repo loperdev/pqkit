@@ -313,7 +313,7 @@ export function scanText(text: string, file: string): { findings: Finding[]; sil
     const line = lines[index];
     const parts = windows(line);
     let finding = matchLine(parts, name, index + 1, keyData) ?? matchLine(rewritten(line, lines[index + 1]), name, index + 1, keyData);
-    if (finding && !keyData && !insideKey && !IGNORE_MARKER.test(line) && !KEY_MATERIAL.some((pattern) => pattern.test(line))) {
+    if (finding && !keyData && !insideKey && !IGNORE_MARKER.test(line) && !parts.some((part) => KEY_MATERIAL.some((pattern) => pattern.test(part)))) {
       if (code === undefined) code = withoutComments(lines, file);
       if (code && code[index] !== line) {
         const inCode = matchLine(windows(code[index]), name, index + 1, false) ?? matchLine(rewritten(code[index], code[index + 1]), name, index + 1, false);

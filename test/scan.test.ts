@@ -721,3 +721,28 @@ describe('SARIF locations', () => {
     expect(run(tmpdir(), join(root, 'test/fixtures/action'))).toBe('legacy.js');
   });
 });
+
+describe('comment handling on hostile input', () => {
+  it('stays fast on lines built to make the tokenizer rescan', () => {
+    const lines = [
+      `createECDH( ${'/\\'.repeat(300_000)}`,
+      `createECDH( ${'/'.repeat(800_000)}`,
+      `createECDH( ${'/[ '.repeat(250_000)}`,
+      `createECDH( ${'/a/ '.repeat(200_000)}`,
+      `createECDH( "${'\\'.repeat(800_001)}`,
+      `createECDH( ${'/* a */ '.repeat(100_000)}`,
+      `${'/* '.repeat(1000)}createECDH(\n`.repeat(300),
+      '`createECDH(\n'.repeat(100_000),
+      `createECDH( ${' # '.repeat(250_000)}`,
+    ];
+    const started = performance.now();
+    for (const line of lines) for (const file of ['a.js', 'a.go', 'a.py', 'a.php', 'a.conf']) scanText(line, file);
+    expect(performance.now() - started).toBeLessThan(10_000);
+  });
+
+  it('keeps the rest of a line as code once slashes stop making sense', () => {
+    const line = `${`/${'a'.repeat(1000)}`.repeat(21)}/* not trusted as a comment */ createECDH(x)`;
+    expect(withoutComments([line], 'a.js')).toEqual([line]);
+    expect(withoutComments([`/${'a'.repeat(2000)}/ // far`], 'a.js')?.[0].endsWith('// far')).toBe(true);
+  });
+});

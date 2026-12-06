@@ -36,9 +36,14 @@ const SYNTAX: Record<string, Syntax> = {
 
 // A slash with another after it on the line is read as a regular expression, even where
 // it is a division: that can only keep a comment as code, never the reverse.
+// A line cannot make the search for a closing slash cost more than this much work.
+const REGEX_REACH = 1000;
+const REGEX_MISSES = 20;
+
 function regexEnd(line: string, start: number): number {
   let inClass = false;
-  for (let i = start + 1; i < line.length; i++) {
+  const stop = Math.min(line.length, start + REGEX_REACH);
+  for (let i = start + 1; i < stop; i++) {
     const c = line[i];
     if (c === '\\') i++;
     else if (inClass) inClass = c !== ']';
@@ -70,6 +75,7 @@ export function withoutComments(lines: string[], file: string): string[] | null 
       from = end;
     };
     let i = 0;
+    let misses = 0;
     while (i < length) {
       if (block) {
         const end = line.indexOf('*/', i);
@@ -122,6 +128,8 @@ export function withoutComments(lines: string[], file: string): string[] | null 
           i = end;
           continue;
         }
+        // Too many slashes that close nothing: the rest of the line is kept as code.
+        if (++misses > REGEX_MISSES) break;
       }
       i++;
     }
