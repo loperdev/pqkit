@@ -154,7 +154,8 @@
       "cmd/age-keygen/keygen.go:22:key-exchange-more": "mention",
       "agessh/agessh.go:258:ecdh": "use",
       "x25519.go:179:ecdh": "mention",
-      "agessh/agessh.go:19:classical-library": "use"
+      "agessh/agessh.go:19:classical-library": "use",
+      "cmd/age-keygen/keygen.go:30:key-exchange-more": "mention"
     },
     "commented": {
       "plugin/encode.go:85:ecdh": "comment",
@@ -261,7 +262,6 @@
       "src/algorithms.rs:82:jwt-algorithm": "mention",
       "src/crypto/rust_crypto/rsa.rs:144:classical-signing-more": "use",
       "src/algorithms.rs:34:classical-signing-more": "mention",
-      "src/crypto/rust_crypto/mod.rs:74:elliptic-curve": "use",
       "src/jwk.rs:218:rsa-encryption": "mention",
       "src/algorithms.rs:126:jwt-algorithm": "mention",
       "src/header.rs:385:classical-signing-more": "mention",
@@ -276,7 +276,9 @@
       "src/crypto/aws_lc/eddsa.rs:33:classical-signing-more": "mention",
       "src/crypto/rust_crypto/mod.rs:125:classical-signing-more": "use",
       "src/crypto/aws_lc/mod.rs:91:classical-signing-more": "use",
-      "src/crypto/rust_crypto/rsa.rs:5:classical-signing-more": "use"
+      "src/crypto/rust_crypto/rsa.rs:5:classical-signing-more": "use",
+      "src/crypto/rust_crypto/mod.rs:74:classical-signing-more": "use",
+      "src/algorithms.rs:103:classical-signing-more": "mention"
     },
     "commented": {
       "src/jwk.rs:348:elliptic-curve": "comment",

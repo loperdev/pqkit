@@ -10,6 +10,7 @@
 //              mention  names a real classical algorithm, but as a type, a message or a list
 //                       of what is supported, not a use
 //              wrong    not classical public-key cryptography, or filed under the wrong kind
+//   A finding the scanner marks as named only must never carry the label use.
 //   commented  comment | code       tests  test | not-test
 // The repositories are only ever read as text and nothing from them is run. They are kept
 // outside this project (PQKIT_REALWORLD, or ~/.cache/pqkit/realworld) so that no tool run
@@ -97,6 +98,9 @@ async function check(cli, save) {
   const problems = [];
   const fixed = [];
   let unlabelled = 0;
+  let mentionsNamed = 0;
+  let headlineTotal = 0;
+  let namedTotal = 0;
   console.log('repository                     headline   tests  comments   labelled sample: use mention wrong');
   for (const entry of REPOS) {
     const result = await scanRepo(entry, cli);
@@ -105,11 +109,16 @@ async function check(cli, save) {
     counts[entry.repo] = now;
     const present = Object.fromEntries(Object.entries(all).map(([name, findings]) => [name, new Set(findings.map(key))]));
     const tally = { use: 0, mention: 0, wrong: 0 };
+    const named = new Set(all.headline.filter((finding) => finding.named).map(key));
+    headlineTotal += all.headline.length;
+    namedTotal += named.size;
     for (const [name, labels] of Object.entries(LABELS[entry.repo] ?? {})) {
       for (const [id, verdict] of Object.entries(labels)) {
         const still = present[name].has(id);
         const good = verdict === 'use' || verdict === 'mention' || verdict === 'comment' || verdict === 'test';
         if (name === 'headline' && still) tally[verdict]++;
+        if (name === 'headline' && verdict === 'mention' && named.has(id)) mentionsNamed++;
+        if (verdict === 'use' && named.has(id)) problems.push(`${entry.repo}: a real use is marked as named only: ${id}`);
         if (verdict === 'use' && !still) problems.push(`${entry.repo}: a real use is no longer a headline finding: ${id}`);
         if ((verdict === 'comment' || verdict === 'test') && !still && present.headline.has(id)) problems.push(`${entry.repo}: back in the headline: ${id}`);
         if (!good && !still) fixed.push(`${entry.repo}: ${name} ${verdict} no longer reported there: ${id}`);
@@ -125,6 +134,10 @@ async function check(cli, save) {
   console.log('* control: a project with little cryptography of its own, where few findings are expected\n');
   if (judged > 0) {
     console.log(`Of ${judged} labelled headline findings still reported: ${totals.use} uses (${Math.round((100 * totals.use) / judged)}%), ${totals.mention} mentions (${Math.round((100 * totals.mention) / judged)}%), ${totals.wrong} wrong (${Math.round((100 * totals.wrong) / judged)}%).`);
+  }
+  if (judged > 0) {
+    const main = judged - mentionsNamed;
+    console.log(`Named only: ${namedTotal} of ${headlineTotal} headline findings. Of the labelled ones, ${mentionsNamed} of ${totals.mention} mentions are marked named only; the rest of the list is ${totals.use} uses in ${main} (${Math.round((100 * totals.use) / main)}%).`);
   }
   if (unlabelled > 0) console.log(`${unlabelled} sampled findings have no label yet: node bench/realworld.mjs sample`);
   for (const line of fixed) console.log(`improved  ${line}`);

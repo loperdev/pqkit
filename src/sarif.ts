@@ -46,7 +46,7 @@ export function toSarif(result: ScanResult, version: string, base = ''): object 
     ruleId: finding.rule,
     ruleIndex: index.get(finding.rule),
     level: LEVEL[finding.severity],
-    message: { text: `${finding.title}. ${KINDS[finding.kind].why}` },
+    message: { text: `${finding.title}${finding.named ? ' (named only: no call, import or setting on this line)' : ''}. ${KINDS[finding.kind].why}` },
     locations: [
       {
         physicalLocation: {
@@ -56,6 +56,7 @@ export function toSarif(result: ScanResult, version: string, base = ''): object 
       },
     ],
     partialFingerprints: { 'pqkit/v1': fingerprint(finding) },
+    properties: { evidence: finding.named ? 'name' : 'use' },
   }));
 
   return {

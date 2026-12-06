@@ -1,5 +1,8 @@
 # pqkit
 
+[![npm](https://img.shields.io/npm/v/pqtoolkit)](https://www.npmjs.com/package/pqtoolkit)
+[![CI](https://github.com/loperdev/pqkit/actions/workflows/ci.yml/badge.svg)](https://github.com/loperdev/pqkit/actions/workflows/ci.yml)
+
 Quantum-safe encryption and signatures in a few lines, a scanner that finds the
 old algorithms in a codebase, and a documented format so other tools can read
 what it writes.
@@ -284,14 +287,22 @@ every silenced finding, so a reviewer can see when one is added.
 
 ### How accurate it is
 
+A finding is listed as **named only** when the line holds an algorithm's name and
+nothing that looks like a call, an import or a setting: an entry in a list of
+supported algorithms, a `case 'RS256':`, an error message. These are shown in their
+own group, carry `"named": true` in JSON output and are still counted by `--fail-on`.
+Where the scanner is unsure, and in configuration files, a name counts as a use.
+
 `npm run bench:real` scans fourteen open-source projects pinned at fixed commits
 (`bench/realworld.json`) and compares the result with a hand-labelled sample of
-their findings (`bench/labels.json`, labelled by one reviewer). At this version, of
-205 sampled findings outside tests, comments and documentation, 26% were code or
-configuration that uses classical public-key cryptography, 74% named a real
-classical algorithm without using it there (a list of supported algorithms, a type,
-an error message) and none were wrong. The two projects with no cryptography of
-their own had no findings. Read a finding as "this algorithm appears here".
+their findings (`bench/labels.json`, labelled by one reviewer). Of 206 sampled
+findings outside tests, comments and documentation, 54 were code or configuration
+that uses classical public-key cryptography, 152 named a real classical algorithm
+without using it there, and none were wrong. The scanner marks 111 of those 152 as
+named only, and none of the 54 real uses. So of what it lists as a use, 57% was
+one in this sample; the projects are mostly cryptography libraries, which name far
+more algorithms than an application does. The two projects with no cryptography of
+their own had no findings. The sample does not measure what the scanner misses.
 
 ### In GitHub Actions
 
@@ -302,7 +313,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: loperdev/pqkit@v0.1.3
+  - uses: loperdev/pqkit@v0.1.4
     with:
       fail-on: high        # optional: fail the job on high findings
 ```

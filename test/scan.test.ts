@@ -611,12 +611,12 @@ describe('test files and repeated findings', () => {
 
   it('prints repeats in one file as one row and test files as a count', () => {
     const out = run().stdout;
-    expect(out).toContain('3 found, 2 more in test files');
+    expect(out).toContain('0 found, 3 more by name only, 2 more in test files');
     expect(out).toContain('src/algs.js:1  RSA encryption  (+2 more in this file: lines 2, 3)');
     expect(out).not.toContain('src/algs.js:2');
     expect(out).not.toContain('keys.js');
-    expect(out).toContain('Total  3 high  0 medium  0 low');
-    expect(out).toContain('plus 2 high, 0 medium, 0 low in test files');
+    expect(out).toContain('Total  0 high  0 medium  0 low');
+    expect(out).toContain('plus 3 high, 0 medium, 0 low by name only and 2 high, 0 medium, 0 low in test files');
     const all = run('--all').stdout;
     expect(all).toContain('src/algs.js:2');
     expect(all).toContain('test/keys.js:1');
@@ -773,5 +773,78 @@ describe('hybrid names written with a hyphen', () => {
     expect(rulesFor('createECDH(curve) // MLKEM768-X25519')).toContain('ecdh');
     expect(rulesFor('use(MLKEM768-X25519); k = x25519.getSharedSecret(a, b)')).toContain('ecdh');
     expect(rulesFor(`createECDH( ${'MLKEM768-X25519 '.repeat(50)}`)).toContain('ecdh');
+  });
+});
+
+describe('names and uses', () => {
+  const one = (line: string, file = 'a.js') => scanText(line, file).findings[0];
+  const names = [
+    "const SUPPORTED = ['RS256', 'ES256'];",
+    "case 'RS256':",
+    "if (alg === 'ES256') return true;",
+    "if (alg !== 'ES256') return false;",
+    'return errors.New("invalid X25519 recipient")',
+    "ES256: 'prime256v1',",
+    'when OpenSSL::PKey::RSA',
+    "private const OID = '1.2.840.10045.2.1';",
+    '"ext-sodium": "Support EdDSA (Ed25519) signatures",',
+    '| "A128GCM"',
+  ];
+  const uses = [
+    "jwt.sign(payload, key, { algorithm: 'RS256' })",
+    "jwt.verify(token, key, { algorithms: ['RS256'] })",
+    "id_token_signed_response_alg: 'RS256',",
+    "crypto.createCipheriv('aes-128-gcm', key, iv)",
+    "crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])",
+    'if ed25519.Verify(pubKey, raw, signature) {',
+    'der = key.sign(msg, ECDSA(hash))',
+    'OpenSSL::PKey::RSA.new(2048)',
+    'from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey',
+    "const ecdh = crypto.createECDH('prime256v1');",
+  ];
+
+  it.each(names)('marks a bare name as named: %s', (line) => {
+    expect(one(line)).toMatchObject({ named: true });
+  });
+
+  it.each(uses)('does not mark a call, import or setting as named: %s', (line) => {
+    const finding = one(line);
+    expect(finding).toBeDefined();
+    expect(finding.named).toBeUndefined();
+  });
+
+  it('reads a name in a settings file as a use', () => {
+    expect(one('Ciphers aes128-ctr', 'sshd_config').named).toBeUndefined();
+    expect(one('ssl_ecdh_curve X25519;', 'nginx.conf').named).toBeUndefined();
+    expect(one('KexAlgorithms curve25519-sha256', 'ssh.conf').named).toBeUndefined();
+  });
+
+  it('prefers a use over a name of the same severity on one line', () => {
+    expect(one("const list = ['ECDH-ES']; const e = crypto.createECDH(curve);")).toMatchObject({ rule: 'ecdh' });
+    expect(one("const list = ['ECDH-ES']; const e = crypto.createECDH(curve);").named).toBeUndefined();
+    expect(one("const names = ['RS256']; crypto.createSign('RSA-SHA256');").named).toBeUndefined();
+  });
+
+  it('never lets a name hide a more severe use on the line', () => {
+    expect(one("const names = ['RS256']; crypto.publicEncrypt(key, data);")).toMatchObject({ rule: 'rsa-encryption', severity: 'high' });
+  });
+
+  it('counts named findings in the summary and reports how many there are', () => {
+    const root = mkdtempSync(join(tmpdir(), 'pqkit-named-'));
+    try {
+      writeFileSync(join(root, 'a.js'), "const A = ['RS256'];\ncrypto.createSign('RSA-SHA256');\n");
+      const result = scan(root);
+      expect(result.summary).toEqual({ high: 0, medium: 2, low: 0 });
+      expect(result.named).toEqual({ high: 0, medium: 1, low: 0 });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('stays quick on a long line of names', () => {
+    const line = `[${"'RS256', ".repeat(60000)}]`;
+    const start = performance.now();
+    scanText(line, 'a.js');
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 });

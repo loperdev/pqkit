@@ -2,7 +2,7 @@ import { closeSync, constants, fstatSync, openSync, readFileSync, readSync, read
 import { basename, extname, join, relative, resolve } from 'node:path';
 import { withoutComments } from './comments.js';
 import { anyOf, requiredStrings } from './prefilter.js';
-import { HYBRID_NAME, HYBRID_RULES, KINDS, QUANTUM_SAFE, RULES } from './rules.js';
+import { HYBRID_NAME, HYBRID_RULES, KINDS, NAMES, QUANTUM_SAFE, RULES } from './rules.js';
 import type { Kind, Severity } from './rules.js';
 import { isLockfile, isManifest, scanDependencies } from './dependencies.js';
 
@@ -22,6 +22,8 @@ export interface Finding {
   excerpt: string;
   // Set when the file looks like a test, fixture or example by its path.
   test?: true;
+  // Set when only an algorithm's name was matched: no call, import or setting was seen.
+  named?: true;
 }
 
 export interface QuantumSafeHit {
@@ -57,6 +59,8 @@ export interface ScanResult {
   summary: Record<Severity, number>;
   // The part of the summary that comes from test files.
   inTests: Record<Severity, number>;
+  // The part of the summary that is names only (see Finding.named), test files included.
+  named: Record<Severity, number>;
 }
 
 export interface ScanOptions {
@@ -293,24 +297,60 @@ function outsideHybrid(pattern: RegExp, part: string): RegExpExecArray | null {
   return pattern.exec(part);
 }
 
-// One finding per line: the most severe one. Rules are listed most severe first, so within
-// a window the first match is the worst; across windows the worst is kept.
+// Files where a line is a setting, so an algorithm named there is in use.
+const SETTINGS_FILE = /\.(?:conf|cfg|cnf|ini|env|properties|ya?ml|toml|tf|sh|bash|zsh)$|(?:^|\/)[^.\/]+$/i;
+const SET_BEFORE = /(?:alg|curve|crv|cipher|kex|kty|group|\benc|\bname|\bhash)\w*["'`]?\s*(?::|(?<![=!<>])=(?![=>~]))\s*[[{(]?\s*["'`]?$/i;
+const CALLED_BEFORE = /\w\(\s*["'`]?$/;
+const USED_AFTER = /^(?:["'`]?\s*\(|(?:::\w+)*\.\w)/;
+const IMPORT_LINE = /^\s*(?:import\b|from\s+\S+\s+import\b|use\s)/;
+const CONTEXT = 120;
+
+// True when the match is an algorithm's name standing alone. Anything that looks like a
+// call, an import or a setting is not: where unsure, the match counts as a use.
+function nameOnly(rule: string, match: RegExpExecArray, part: string, file: string): boolean {
+  const names = NAMES[rule];
+  if (!names || !names.test(match[0]) || SETTINGS_FILE.test(file) || IMPORT_LINE.test(part)) return false;
+  const before = part.slice(Math.max(0, match.index - CONTEXT), match.index);
+  const after = part.slice(match.index + match[0].length, match.index + match[0].length + CONTEXT);
+  return !SET_BEFORE.test(before) && !CALLED_BEFORE.test(before) && !USED_AFTER.test(after);
+}
+
+const EVERY = new Map(RULES.map((rule) => [rule.id, new RegExp(rule.pattern.source, `${rule.pattern.flags}g`)]));
+const LATER_TRIES = 20;
+
+// A rule whose first match on a line is a name may match a use further along it.
+function usedLater(rule: (typeof RULES)[number], first: RegExpExecArray, part: string, file: string): boolean {
+  const every = EVERY.get(rule.id)!;
+  every.lastIndex = first.index + Math.max(1, first[0].length);
+  for (let tries = 0; tries < LATER_TRIES; tries++) {
+    const match = every.exec(part);
+    if (!match) return false;
+    if (!nameOnly(rule.id, match, part, file)) return true;
+    if (match[0].length === 0) every.lastIndex++;
+  }
+  return true;
+}
+
+// One finding per line: the most severe one, and at equal severity a use before a name.
+// Rules are listed most severe first, so the first match in a window is its worst.
 function matchLine(parts: string[], file: string, line: number, keyData: boolean): Finding | null {
   let worst: Finding | null = null;
   for (const part of parts) {
     if (QUICK && !QUICK.test(part)) continue;
     for (const rule of RULES) {
+      const severity = KINDS[rule.kind].severity;
+      const gap = worst ? SEVERITY_ORDER[severity] - SEVERITY_ORDER[worst.severity] : -1;
+      if (gap > 0 || (gap === 0 && !worst?.named)) break;
       const match = rule.id === 'ecdh' ? outsideHybrid(rule.pattern, part) : rule.pattern.exec(part);
       if (!match) continue;
       if (HYBRID_RULES.includes(rule.id) && onlyHybrids(part)) continue;
-      const severity = KINDS[rule.kind].severity;
-      if (!worst || SEVERITY_ORDER[severity] < SEVERITY_ORDER[worst.severity]) {
-        const excerpt = keyData ? '[inside a private key]' : rule.sensitive ? tidy(match[0]) : quote(part, rule.pattern);
-        worst = { rule: rule.id, kind: rule.kind, severity, title: rule.title, file, line, excerpt };
-      }
-      break;
+      const named = !keyData && nameOnly(rule.id, match, part, file) && !usedLater(rule, match, part, file);
+      if (gap === 0 && named) continue;
+      const excerpt = keyData ? '[inside a private key]' : rule.sensitive ? tidy(match[0]) : quote(part, rule.pattern);
+      worst = { rule: rule.id, kind: rule.kind, severity, title: rule.title, file, line, excerpt };
+      if (named) worst.named = true;
     }
-    if (worst?.severity === 'high') break;
+    if (worst?.severity === 'high' && !worst.named) break;
   }
   return worst;
 }
@@ -518,9 +558,11 @@ export function scan(path: string, options: ScanOptions = {}): ScanResult {
   findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   const summary: Record<Severity, number> = { high: 0, medium: 0, low: 0 };
   const inTests: Record<Severity, number> = { high: 0, medium: 0, low: 0 };
+  const named: Record<Severity, number> = { high: 0, medium: 0, low: 0 };
   for (const finding of findings) {
     summary[finding.severity]++;
     if (finding.test) inTests[finding.severity]++;
+    if (finding.named) named[finding.severity]++;
   }
   return {
     root: printable(root),
@@ -532,5 +574,6 @@ export function scan(path: string, options: ScanOptions = {}): ScanResult {
     quantumSafe,
     summary,
     inTests,
+    named,
   };
 }

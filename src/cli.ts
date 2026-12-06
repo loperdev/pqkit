@@ -24,6 +24,7 @@ import type { Finding, Kind, Severity } from './scan.js';
 const MAX_FILE_BYTES = 256 * 1024 * 1024;
 const MAX_KEY_FILE_BYTES = 16 * 1024;
 const GROUP_LIMIT = 30;
+const NAMED_LIMIT = 8;
 const PRIVATE = 0o600;
 
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -366,29 +367,38 @@ function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: s
 
   for (const [kind, findings] of groups) {
     const info = KINDS[kind];
-    const main = findings.filter((finding) => !finding.test);
-    const tests = findings.length - main.length;
-    const count = tests === 0 ? `${main.length} found` : `${main.length} found, ${tests} more in test files`;
+    const main = findings.filter((finding) => !finding.test && !finding.named);
+    const names = findings.filter((finding) => !finding.test && finding.named);
+    const tests = findings.length - main.length - names.length;
+    const count = [`${main.length} found`, names.length > 0 ? `${names.length} more by name only` : '', tests > 0 ? `${tests} more in test files` : ''].filter(Boolean).join(', ');
     console.log(`${severityLabel(info.severity)}  ${bold(info.heading)}  ${dim(count)}`);
     console.log(`        ${info.why}`);
     console.log(`        ${cyan('Fix:')} ${info.fix}\n`);
+    const NAMED = '        Named only (no call, import or setting on the line):';
     if (showAll) {
       for (const finding of main) row(finding);
+      if (names.length > 0) console.log(dim(`${main.length > 0 ? '\n' : ''}${NAMED}`));
+      for (const finding of names) row(finding);
       if (tests > 0) console.log(dim('\n        In test files:'));
       for (const finding of findings) if (finding.test) row(finding);
     } else {
       // The same thing found again in the same file is one row.
-      const rows = new Map<string, { first: Finding; more: number[] }>();
-      for (const finding of main) {
-        const key = `${finding.file}\n${finding.title}`;
-        const entry = rows.get(key);
-        if (entry) entry.more.push(finding.line);
-        else rows.set(key, { first: finding, more: [] });
-      }
-      const listed = [...rows.values()];
-      for (const entry of listed.slice(0, GROUP_LIMIT)) row(entry.first, entry.more);
-      const hidden = listed.slice(GROUP_LIMIT).reduce((sum, entry) => sum + 1 + entry.more.length, 0);
-      if (hidden > 0) console.log(dim(`        ... and ${hidden} more (use --all)`));
+      const collapsed = (list: Finding[], limit: number) => {
+        const rows = new Map<string, { first: Finding; more: number[] }>();
+        for (const finding of list) {
+          const key = `${finding.file}\n${finding.title}`;
+          const entry = rows.get(key);
+          if (entry) entry.more.push(finding.line);
+          else rows.set(key, { first: finding, more: [] });
+        }
+        const listed = [...rows.values()];
+        for (const entry of listed.slice(0, limit)) row(entry.first, entry.more);
+        const hidden = listed.slice(limit).reduce((sum, entry) => sum + 1 + entry.more.length, 0);
+        if (hidden > 0) console.log(dim(`        ... and ${hidden} more (use --all)`));
+      };
+      collapsed(main, GROUP_LIMIT);
+      if (names.length > 0) console.log(dim(`${main.length > 0 ? '\n' : ''}${NAMED}`));
+      collapsed(names, NAMED_LIMIT);
       if (tests > 0) console.log(dim(`        ${tests} in test files (use --all to list them, --no-tests to leave them out)`));
     }
     console.log('');
@@ -413,10 +423,20 @@ function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: s
     else console.log(`${bold('No findings')} in the files that were read (${gaps.join(', ')}). This checks your own source and`);
     console.log('config. It cannot see inside installed packages or the HTTPS your hosting provider handles.');
   } else {
+    const tally = (keep: (finding: Finding) => boolean) => {
+      const sum = { high: 0, medium: 0, low: 0 };
+      for (const finding of result.findings) if (keep(finding)) sum[finding.severity]++;
+      return sum;
+    };
+    const used = tally((finding) => !finding.test && !finding.named);
+    const names = tally((finding) => !finding.test && !!finding.named);
     const t = result.inTests;
-    const inTests = t.high + t.medium + t.low;
-    console.log(`${bold('Total')}  ${red(`${high - t.high} high`)}  ${yellow(`${medium - t.medium} medium`)}  ${dim(`${low - t.low} low`)}`);
-    if (inTests > 0) console.log(dim(`plus ${t.high} high, ${t.medium} medium, ${t.low} low in test files, which --fail-on also counts`));
+    console.log(`${bold('Total')}  ${red(`${used.high} high`)}  ${yellow(`${used.medium} medium`)}  ${dim(`${used.low} low`)}`);
+    const extra = [
+      names.high + names.medium + names.low > 0 ? `${names.high} high, ${names.medium} medium, ${names.low} low by name only` : '',
+      t.high + t.medium + t.low > 0 ? `${t.high} high, ${t.medium} medium, ${t.low} low in test files` : '',
+    ].filter(Boolean);
+    if (extra.length > 0) console.log(dim(`plus ${extra.join(' and ')}, which --fail-on also counts`));
     console.log(dim('This is a text search of your own source and config: each result is a place to look,'));
     console.log(dim('not proof of a weakness. Add "pqkit-ignore" on a line to silence it.'));
   }
