@@ -1,0 +1,54 @@
+# Calls into classical public-key packages, found by parsing (Semgrep), not by text.
+# Used by bench/misses.mjs to look for uses the scanner does not report.
+rules:
+  - id: go-classical-call
+    languages: [go]
+    severity: INFO
+    message: call into $PKG
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              import "crypto/rsa"
+              ...
+          - pattern-inside: |
+              import "crypto/ecdsa"
+              ...
+          - pattern-inside: |
+              import "crypto/ed25519"
+              ...
+          - pattern-inside: |
+              import "crypto/ecdh"
+              ...
+          - pattern-inside: |
+              import "crypto/elliptic"
+              ...
+          - pattern-inside: |
+              import "crypto/dsa"
+              ...
+          - pattern-inside: |
+              import "golang.org/x/crypto/curve25519"
+              ...
+          - pattern-inside: |
+              import "golang.org/x/crypto/ed25519"
+              ...
+          - pattern-inside: |
+              import "golang.org/x/crypto/nacl/box"
+              ...
+      - pattern: $PKG.$F(...)
+      - metavariable-regex:
+          metavariable: $PKG
+          regex: ^(rsa|ecdsa|ed25519|ecdh|elliptic|dsa|curve25519|box)$
+  - id: python-classical-call
+    languages: [python]
+    severity: INFO
+    message: call into a classical public-key module
+    patterns:
+      - pattern-either:
+          - pattern: cryptography.hazmat.primitives.asymmetric.$M.$F(...)
+          - pattern: cryptography.hazmat.primitives.asymmetric.$M.$C.$F(...)
+          - pattern: nacl.signing.$C(...)
+          - pattern: nacl.public.$C(...)
+          - pattern: Crypto.PublicKey.$M.$F(...)
+          - pattern: Crypto.Signature.$M.$F(...)
+          - pattern: Crypto.Cipher.PKCS1_OAEP.$F(...)
+      - pattern-not: cryptography.hazmat.primitives.asymmetric.mlkem.$C.$F(...)

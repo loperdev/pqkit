@@ -295,14 +295,23 @@ Where the scanner is unsure, and in configuration files, a name counts as a use.
 
 `npm run bench:real` scans fourteen open-source projects pinned at fixed commits
 (`bench/realworld.json`) and compares the result with a hand-labelled sample of
-their findings (`bench/labels.json`, labelled by one reviewer). Of 206 sampled
-findings outside tests, comments and documentation, 54 were code or configuration
-that uses classical public-key cryptography, 152 named a real classical algorithm
-without using it there, and none were wrong. The scanner marks 111 of those 152 as
-named only, and none of the 54 real uses. So of what it lists as a use, 57% was
+their findings (`bench/labels.json`, labelled by one reviewer). Of 222 sampled
+findings outside tests, comments and documentation, 68 were code or configuration
+that uses classical public-key cryptography, 154 named a real classical algorithm
+without using it there, and none were wrong. The scanner marks 111 of those 154 as
+named only, and none of the 68 real uses. So of what it lists as a use, 61% was
 one in this sample; the projects are mostly cryptography libraries, which name far
 more algorithms than an application does. The two projects with no cryptography of
-their own had no findings. The sample does not measure what the scanner misses.
+their own had no findings.
+
+That sample says how often a finding is right, not what is missed. For misses,
+`bench/misses.mjs` compares the scanner with calls that Semgrep finds by parsing
+(`bench/semgrep-uses.yml`) in the two Go and two Python projects of the set. The
+first run found 34 of 59 Python calls unreported (and none of 18 Go calls), all on lines next to ones that
+were reported; rules were added for them, so the current figure of 0 missed in 77
+calls is measured on the same code the rules were fixed against. Calls made through
+a variable, such as `key.sign(...)`, are outside what either tool can tie to an
+algorithm.
 
 ### In GitHub Actions
 

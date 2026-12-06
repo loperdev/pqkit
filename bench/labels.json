@@ -201,7 +201,16 @@
       "jwt/algorithms.py:1112:classical-library": "mention",
       "jwt/api_jwk.py:61:classical-signing": "mention",
       "jwt/algorithms.py:683:signing-calls": "use",
-      "jwt/algorithms.py:92:classical-library": "mention"
+      "jwt/algorithms.py:92:classical-library": "mention",
+      "jwt/algorithms.py:647:classical-signing-more": "use",
+      "jwt/algorithms.py:49:classical-signing-more": "use",
+      "jwt/algorithms.py:66:classical-signing-more": "use",
+      "jwt/algorithms.py:51:classical-signing-more": "use",
+      "jwt/algorithms.py:45:classical-signing-more": "use",
+      "jwt/algorithms.py:54:classical-library": "use",
+      "jwt/algorithms.py:67:classical-signing-more": "use",
+      "jwt/algorithms.py:44:classical-signing-more": "use",
+      "jwt/algorithms.py:59:classical-library": "use"
     },
     "commented": {
       "tests/test_advisory.py:82:elliptic-curve": "comment",
@@ -215,7 +224,8 @@
       "tests/test_api_jwt.py:516:jwt-algorithm": "test",
       "tests/keys/jwk_okp_pub_Ed448.json:7:jwt-algorithm": "test",
       "tests/keys/jwk_ec_key_P-384.json:4:elliptic-curve": "test",
-      "tests/test_algorithms.py:1038:elliptic-curve": "test"
+      "tests/test_algorithms.py:1038:elliptic-curve": "test",
+      "tests/test_algorithms.py:22:classical-library": "test"
     }
   },
   "paramiko/paramiko": {
@@ -239,7 +249,15 @@
       "paramiko/transport.py:335:tls-groups-more": "mention",
       "paramiko/transport.py:202:elliptic-curve": "mention",
       "paramiko/kex_ecdh_nist.py:117:ecdh": "use",
-      "paramiko/ecdsakey.py:256:elliptic-curve": "mention"
+      "paramiko/ecdsakey.py:256:elliptic-curve": "mention",
+      "paramiko/ecdsakey.py:30:classical-signing-more": "use",
+      "paramiko/pkey.py:103:classical-signing-more": "mention",
+      "paramiko/pkey.py:38:classical-signing-more": "use",
+      "paramiko/ecdsakey.py:167:classical-signing-more": "use",
+      "paramiko/ecdsakey.py:105:classical-signing-more": "mention",
+      "paramiko/ecdsakey.py:238:classical-signing-more": "use",
+      "paramiko/ecdsakey.py:107:classical-signing-more": "mention",
+      "paramiko/kex_ecdh_nist.py:23:classical-signing-more": "use"
     },
     "commented": {
       "paramiko/pkey.py:928:elliptic-curve": "comment",

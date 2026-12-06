@@ -25,13 +25,13 @@
     "commented": 27
   },
   "jpadilla/pyjwt": {
-    "headline": 93,
-    "tests": 219,
+    "headline": 154,
+    "tests": 276,
     "commented": 25
   },
   "paramiko/paramiko": {
-    "headline": 128,
-    "tests": 191,
+    "headline": 149,
+    "tests": 201,
     "commented": 25
   },
   "Keats/jsonwebtoken": {

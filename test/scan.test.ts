@@ -848,3 +848,23 @@ describe('names and uses', () => {
     expect(performance.now() - start).toBeLessThan(2000);
   });
 });
+
+describe('calls a parser found and the text rules had missed', () => {
+  const lines = [
+    'public_numbers = RSAPublicNumbers(e=e, n=n)',
+    'numbers = RSAPrivateNumbers(',
+    'p, q = rsa_recover_prime_factors(n, e, d)',
+    'curve_obj = SECP256R1()',
+    'return EllipticCurvePrivateNumbers(',
+    'key = ec.EllipticCurvePublicKey.from_encoded_point(',
+    'mgf=padding.MGF1(self.hash_alg()),',
+    'return Ed448PublicKey.from_public_bytes(x)',
+    'r, s = decode_dss_signature(der_sig)',
+    'key = ec.derive_private_key(',
+  ];
+  it.each(lines)('reports %s as a use', (line) => {
+    const finding = scanText(line, 'a.py').findings[0];
+    expect(finding).toBeDefined();
+    expect(finding.named).toBeUndefined();
+  });
+});
