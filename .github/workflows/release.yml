@@ -7,6 +7,7 @@ name: Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,5 +25,6 @@ jobs:
           node-version: '24'
           registry-url: https://registry.npmjs.org
       - run: npm ci --ignore-scripts
+      - run: npm run build
       - run: npm test
       - run: npm publish --provenance --access public
