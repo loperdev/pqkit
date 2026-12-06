@@ -65,7 +65,7 @@ export interface ScanOptions {
   tests?: boolean;
 }
 
-const TEST_FOLDER = /(?:^|\/)(?:tests?|__tests__|__mocks__|specs?|testdata|test[-_]?data|testing|fixtures|e2e|examples?|samples?|certification|conformance)\//i;
+const TEST_FOLDER = /(?:^|\/)(?:tests?|__tests__|__mocks__|specs?|testdata|test[-_]?data|testing|fixtures|e2e|examples?|samples?|certification|conformance|docs?|documentation|man)\//i;
 const TEST_FILE = /(?:^|\/)(?:[^/]*[._-](?:tests?|specs?|e2e)\.[^/]+|[^/]+_test\.[a-z]+|test_[^/]+\.py|conftest\.py|[^/]+Tests?\.(?:java|kt|cs|swift|scala)|[^/]+_spec\.rb)$/;
 
 export function isTestFile(file: string): boolean {
@@ -81,7 +81,7 @@ const SKIP_DIRECTORIES = new Set([
 const SKIP_FILES = new Set(['bun.lockb', 'Podfile.lock']);
 
 const SKIP_EXTENSIONS = new Set([
-  '.md', '.mdx', '.txt', '.rst', '.map', '.snap', '.svg', '.css', '.scss', '.less',
+  '.md', '.mdx', '.txt', '.rst', '.adoc', '.asciidoc', '.ronn', '.rdoc', '.1', '.2', '.3', '.4', '.5', '.6', '.7', '.8', '.map', '.snap', '.svg', '.css', '.scss', '.less',
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico', '.icns', '.pdf', '.zip', '.gz', '.tgz', '.tar', '.7z',
   '.woff', '.woff2', '.ttf', '.otf', '.eot', '.mp3', '.mp4', '.mov', '.wav', '.webm', '.glb', '.gltf', '.bin',
   '.exe', '.dll', '.so', '.dylib', '.a', '.o', '.class', '.jar', '.wasm', '.pyc', '.db', '.sqlite', '.pqk', '.sig',
@@ -246,9 +246,8 @@ const BLOCK_COMMENT = /\/\*.{0,200}?\*\//g;
 const MAX_REWRITE = 4000;
 
 // Other ways of writing the same code, tried when the line as written matched nothing:
-// character escapes written out, comments between tokens removed, and a call that
-// continues on the next line joined up.
-function rewritten(line: string, next: string | undefined): string[] {
+// character escapes written out and comments between tokens removed.
+function rewritten(line: string): string[] {
   if (line.length > MAX_REWRITE) return [];
   const forms: string[] = [];
   if (line.includes('\\')) {
@@ -259,16 +258,40 @@ function rewritten(line: string, next: string | undefined): string[] {
     if (plain !== line) forms.push(plain);
   }
   if (line.includes('/*')) forms.push(line.replace(BLOCK_COMMENT, ''));
-  if (next !== undefined && next.length <= MAX_REWRITE) {
-    const head = line.trimEnd();
-    const tail = next.trimStart();
-    if (/[(.,=+]$/.test(head) || /^[.(]/.test(tail)) forms.push(head + tail);
-  }
   return forms;
+}
+
+// A call that continues on the next line, joined up.
+function joined(line: string, next: string | undefined): string[] {
+  if (next === undefined || line.length > MAX_REWRITE || next.length > MAX_REWRITE) return [];
+  const head = line.trimEnd();
+  const tail = next.trimStart();
+  return /[(.,=+]$/.test(head) || /^[.(]/.test(tail) ? [head + tail] : [];
 }
 
 // One file cannot fill memory or a CI log: past this many, findings are counted, not kept.
 const PER_FILE = 1000;
+
+const BARE_CURVE = /^[xX](?:25519|448)$/;
+const NAME_CHARACTER = /[A-Za-z0-9_+-]/;
+
+// A curve name that is one half of a hybrid's name, as in MLKEM768-X25519, is not a
+// classical key exchange. Only that name is passed over: the rest of the line is still
+// matched, so a hybrid name cannot hide other code.
+function outsideHybrid(pattern: RegExp, part: string): RegExpExecArray | null {
+  let text = part;
+  for (let tries = 0; tries < 8; tries++) {
+    const match = pattern.exec(text);
+    if (!match || !BARE_CURVE.test(match[0])) return match;
+    let start = match.index;
+    let end = start + match[0].length;
+    while (start > 0 && NAME_CHARACTER.test(text[start - 1])) start--;
+    while (end < text.length && NAME_CHARACTER.test(text[end])) end++;
+    if (!HYBRID_NAME.test(text.slice(start, end))) return match;
+    text = text.slice(0, start) + ' '.repeat(end - start) + text.slice(end);
+  }
+  return pattern.exec(part);
+}
 
 // One finding per line: the most severe one. Rules are listed most severe first, so within
 // a window the first match is the worst; across windows the worst is kept.
@@ -277,7 +300,7 @@ function matchLine(parts: string[], file: string, line: number, keyData: boolean
   for (const part of parts) {
     if (QUICK && !QUICK.test(part)) continue;
     for (const rule of RULES) {
-      const match = rule.pattern.exec(part);
+      const match = rule.id === 'ecdh' ? outsideHybrid(rule.pattern, part) : rule.pattern.exec(part);
       if (!match) continue;
       if (HYBRID_RULES.includes(rule.id) && onlyHybrids(part)) continue;
       const severity = KINDS[rule.kind].severity;
@@ -294,6 +317,17 @@ function matchLine(parts: string[], file: string, line: number, keyData: boolean
 
 // Key material is reported wherever it stands, a comment included.
 const KEY_MATERIAL = RULES.filter((rule) => rule.sensitive).map((rule) => rule.pattern);
+
+// The line as written, then its other spellings, then the line joined to the next. A
+// match found only by joining belongs to the next line when that line has it on its own.
+function matchWithNext(line: string, parts: string[], next: string | undefined, file: string, number: number, keyData: boolean): Finding | null {
+  const direct = matchLine(parts, file, number, keyData) ?? matchLine(rewritten(line), file, number, keyData);
+  if (direct) return direct;
+  const across = matchLine(joined(line, next), file, number, keyData);
+  if (!across || next === undefined) return across;
+  const alone = matchLine(windows(next), file, number + 1, false) ?? matchLine(rewritten(next), file, number + 1, false);
+  return alone?.rule === across.rule ? null : across;
+}
 
 export function scanText(text: string, file: string): { findings: Finding[]; silenced: Finding[]; commented: Finding[]; quantumSafe: QuantumSafeHit[] } {
   const findings: Finding[] = [];
@@ -312,11 +346,11 @@ export function scanText(text: string, file: string): { findings: Finding[]; sil
     insideKey = keyData || PRIVATE_KEY_BEGIN.test(lines[index]);
     const line = lines[index];
     const parts = windows(line);
-    let finding = matchLine(parts, name, index + 1, keyData) ?? matchLine(rewritten(line, lines[index + 1]), name, index + 1, keyData);
+    let finding = matchWithNext(line, parts, lines[index + 1], name, index + 1, keyData);
     if (finding && !keyData && !insideKey && !IGNORE_MARKER.test(line) && !parts.some((part) => KEY_MATERIAL.some((pattern) => pattern.test(part)))) {
       if (code === undefined) code = withoutComments(lines, file);
       if (code && code[index] !== line) {
-        const inCode = matchLine(windows(code[index]), name, index + 1, false) ?? matchLine(rewritten(code[index], code[index + 1]), name, index + 1, false);
+        const inCode = matchWithNext(code[index], windows(code[index]), code[index + 1], name, index + 1, false);
         if (!inCode && commented.length < PER_FILE) commented.push(finding);
         finding = inCode;
       }

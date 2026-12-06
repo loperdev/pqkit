@@ -582,10 +582,10 @@ describe('test files and repeated findings', () => {
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
   it('recognises test files by folder and by name', () => {
-    for (const file of ['test/a.js', 'src/__tests__/a.ts', 'pkg/auth_test.go', 'a.test.ts', 'a.spec.js', 'tests/test_keys.py', 'app/KeyTest.java', 'spec/key_spec.rb', 'types/api-tests.ts', 'lib\\fixtures\\key.pem']) {
+    for (const file of ['test/a.js', 'src/__tests__/a.ts', 'pkg/auth_test.go', 'a.test.ts', 'a.spec.js', 'tests/test_keys.py', 'app/KeyTest.java', 'spec/key_spec.rb', 'types/api-tests.ts', 'lib\\fixtures\\key.pem', 'doc/age.1.html', 'docs/guide/setup.sh']) {
       expect(isTestFile(file), file).toBe(true);
     }
-    for (const file of ['src/attestation.ts', 'lib/latest.js', 'contest/a.js', 'src/testing.go', 'protest.py', 'src/inspect.ts']) {
+    for (const file of ['src/attestation.ts', 'lib/latest.js', 'contest/a.js', 'src/testing.go', 'protest.py', 'src/inspect.ts', 'src/doctor.ts', 'manual.js']) {
       expect(isTestFile(file), file).toBe(false);
     }
   });
@@ -744,5 +744,34 @@ describe('comment handling on hostile input', () => {
     const line = `${`/${'a'.repeat(1000)}`.repeat(21)}/* not trusted as a comment */ createECDH(x)`;
     expect(withoutComments([line], 'a.js')).toEqual([line]);
     expect(withoutComments([`/${'a'.repeat(2000)}/ // far`], 'a.js')?.[0].endsWith('// far')).toBe(true);
+  });
+});
+
+describe('a call that continues on the next line', () => {
+  const lines = (...text: string[]) => scanText(text.join('\n'), 'a.py').findings.map((f) => [f.line, f.rule]);
+
+  it('is found when the match spans the two lines', () => {
+    expect(lines('crypto.generateKeyPairSync(', "  'rsa', { modulusLength: 2048 })")).toEqual([[1, 'signature-keygen']]);
+    expect(lines('const key = crypto', ".createECDH('secp256k1')")).toEqual([[2, 'ecdh']]);
+  });
+
+  it('does not report a line for what stands whole on the next one', () => {
+    expect(lines('FORMATS = (', '    b"ssh-ed25519",', '    b"ssh-rsa",', '    b"ssh-dss",', '    b"ecdsa-sha2-nistp256",', ')')).toEqual([[2, 'elliptic-curve'], [5, 'elliptic-curve']]);
+  });
+
+  it('reads # as a comment in GraphQL', () => {
+    const result = scanText('# alg: "RS256"\ntype Key { alg: String }', 'schema.gql');
+    expect([result.findings.length, result.commented.length]).toEqual([0, 1]);
+  });
+});
+
+describe('hybrid names written with a hyphen', () => {
+  it('are not reported as a classical key exchange', () => {
+    expect(rulesFor('return nil, errors.New("invalid MLKEM768-X25519 public key")')).toEqual([]);
+    expect(rulesFor('kex = "mlkem768-x25519" if pq else "X25519"')).toContain('ecdh');
+    expect(rulesFor('const shared = x25519.getSharedSecret(a, b) // then ML-KEM')).toContain('ecdh');
+    expect(rulesFor('createECDH(curve) // MLKEM768-X25519')).toContain('ecdh');
+    expect(rulesFor('use(MLKEM768-X25519); k = x25519.getSharedSecret(a, b)')).toContain('ecdh');
+    expect(rulesFor(`createECDH( ${'MLKEM768-X25519 '.repeat(50)}`)).toContain('ecdh');
   });
 });

@@ -29,7 +29,7 @@ const SYNTAX: Record<string, Syntax> = {
   '.c': C, '.h': C, '.cc': C, '.cpp': C, '.hpp': C, '.cs': C, '.m': C, '.mm': C, '.rs': C,
   '.php': { slash: true, block: true, hash: true },
   '.tf': { slash: true, block: true, hash: true },
-  '.py': HASH_TRIPLE, '.toml': HASH_TRIPLE, '.ex': HASH_TRIPLE, '.exs': HASH_TRIPLE,
+  '.py': HASH_TRIPLE, '.gql': HASH_TRIPLE, '.graphql': HASH_TRIPLE, '.toml': HASH_TRIPLE, '.ex': HASH_TRIPLE, '.exs': HASH_TRIPLE,
   '.rb': HASH, '.pl': HASH, '.sh': HASH, '.bash': HASH, '.zsh': HASH, '.yaml': HASH, '.yml': HASH,
   '.ini': LINES, '.conf': LINES, '.cfg': LINES, '.env': LINES, '.properties': LINES,
 };

@@ -1,0 +1,436 @@
+{
+  "panva/node-oidc-provider": {
+    "headline": {
+      "lib/helpers/defaults.js:3902:aes-128": "mention",
+      "lib/helpers/defaults.js:3984:jwt-algorithm": "mention",
+      "lib/helpers/initialize_keystore.js:61:jwt-algorithm": "mention",
+      "types/index.d.ts:877:jwt-algorithm": "mention",
+      "lib/helpers/defaults.js:3774:ecdh": "mention",
+      "lib/helpers/defaults.js:3610:jwt-algorithm": "mention",
+      ".github/workflows/conformance.yml:284:classical-negotiation": "use",
+      "types/index.d.ts:904:aes-128": "mention",
+      "lib/models/id_token.js:15:jwt-algorithm": "mention",
+      "lib/consts/jwa.js:4:jwt-algorithm": "mention",
+      "types/index.d.ts:903:aes-128": "mention",
+      "lib/consts/client_attributes.js:36:jwt-algorithm": "use",
+      "lib/models/id_token.js:26:jwt-algorithm": "mention",
+      "types/index.d.ts:882:jwt-algorithm": "mention",
+      "lib/consts/jwa.js:17:rsa-encryption": "mention",
+      "lib/helpers/defaults.js:3875:aes-128": "mention",
+      "lib/models/client.js:27:elliptic-curve": "mention",
+      "lib/helpers/initialize_keystore.js:64:jwt-algorithm": "mention",
+      "types/index.d.ts:871:jwt-algorithm": "mention",
+      "types/index.d.ts:876:jwt-algorithm": "mention"
+    },
+    "commented": {
+      "lib/helpers/defaults.js:3548:jwt-algorithm": "comment",
+      "lib/helpers/defaults.js:3821:rsa-encryption": "comment",
+      "lib/helpers/defaults.js:2769:jwt-algorithm": "comment",
+      "lib/helpers/defaults.js:3668:jwt-algorithm": "comment",
+      "lib/helpers/defaults.js:3550:jwt-algorithm": "comment"
+    },
+    "tests": {
+      "test/custom_grants/grant_implementations.test.js:171:jwt-algorithm": "test",
+      "test/configuration/client_metadata.test.js:1689:jwt-algorithm": "test",
+      "test/fapi/fapi-final.test.js:227:jwt-algorithm": "test",
+      "test/configuration/client_metadata.test.js:1690:classical-signing": "test",
+      "test/openid4vci/openid4vci.test.js:2443:jwt-algorithm": "test"
+    }
+  },
+  "nextauthjs/next-auth": {
+    "headline": {
+      "packages/adapter-dgraph/src/lib/client.ts:18:jwt-algorithm": "mention",
+      "packages/core/src/providers/bankid-no.ts:145:jwt-algorithm": "use"
+    },
+    "commented": {
+      "packages/core/src/providers/bungie.ts:93:key-config": "comment",
+      "packages/adapter-dgraph/src/lib/client.ts:14:jwt-algorithm": "comment",
+      "packages/adapter-dgraph/src/lib/graphql/schema.gql:82:jwt-algorithm": "comment",
+      "packages/core/src/providers/bungie.ts:108:key-config": "comment",
+      "packages/core/src/providers/bungie.ts:92:key-config": "comment"
+    },
+    "tests": {
+      "packages/adapter-dgraph/test/public.key:1:certificate": "test",
+      "packages/adapter-dgraph/test/private.key:1:private-key": "test",
+      "packages/adapter-dgraph/test/index.test.ts:13:jwt-algorithm": "test"
+    }
+  },
+  "auth0/node-jsonwebtoken": {
+    "headline": {
+      "verify.js:11:jwt-algorithm": "mention",
+      "verify.js:135:classical-signing": "mention",
+      "verify.js:18:jwt-algorithm": "mention",
+      "lib/validateAsymmetricKey.js:13:elliptic-curve": "mention",
+      "sign.js:232:signing-calls": "use",
+      "lib/validateAsymmetricKey.js:2:classical-signing-more": "mention",
+      "lib/validateAsymmetricKey.js:51:classical-signing-more": "mention",
+      "lib/validateAsymmetricKey.js:12:elliptic-curve": "mention",
+      "lib/validateAsymmetricKey.js:6:jwt-algorithm": "mention",
+      "lib/validateAsymmetricKey.js:50:classical-signing": "mention",
+      "lib/validateAsymmetricKey.js:7:jwt-algorithm": "mention",
+      "sign.js:16:jwt-algorithm": "mention",
+      "lib/validateAsymmetricKey.js:5:jwt-algorithm": "mention",
+      "lib/validateAsymmetricKey.js:11:elliptic-curve": "mention",
+      "verify.js:138:classical-signing-more": "mention",
+      "verify.js:12:jwt-algorithm": "mention",
+      "sign.js:14:jwt-algorithm": "mention",
+      "verify.js:13:jwt-algorithm": "mention",
+      "verify.js:17:jwt-algorithm": "mention"
+    },
+    "commented": {
+      "test/jwt.asymmetric_signing.tests.js:23:key-config": "comment",
+      "test/jwt.asymmetric_signing.tests.js:21:openssl-keygen": "comment"
+    },
+    "tests": {
+      "test/rsa-public-key.tests.js:40:jwt-algorithm": "test",
+      "test/prime256v1-private.pem:1:private-key": "test",
+      "test/schema.tests.js:24:jwt-algorithm": "test",
+      "test/async_sign.tests.js:75:jwt-algorithm": "test",
+      "test/validateAsymmetricKey.tests.js:75:jwt-algorithm": "test"
+    }
+  },
+  "supabase/auth": {
+    "headline": {
+      "internal/utilities/siws/parser.go:5:classical-library": "use",
+      "internal/conf/awskmsjwk/rs256.go:63:classical-signing-more": "use",
+      "internal/conf/saml.go:208:classical-signing-more": "use",
+      "go.mod:28:elliptic-curve": "mention",
+      "internal/api/provider/oidc_cache.go:19:jwt-algorithm": "mention",
+      "internal/conf/saml.go:52:classical-signing-more": "use",
+      "internal/conf/saml.go:4:classical-library": "use",
+      "internal/conf/jwk.go:228:classical-signing-more": "use",
+      "internal/utilities/siws/parser.go:200:elliptic-curve": "use",
+      "internal/api/jwks.go:87:jwt-algorithm": "mention",
+      "hack/kms-rsa-to-jwk.js:45:classical-signing": "use",
+      "internal/conf/saml.go:71:classical-signing-more": "use",
+      "internal/conf/saml.go:134:classical-signing-more": "use",
+      "internal/api/provider/oidc_cache.go:21:jwt-algorithm": "mention",
+      "internal/conf/jwk.go:229:jwt-algorithm": "mention",
+      "internal/conf/jwk.go:231:jwt-algorithm": "mention",
+      "internal/conf/jwk.go:235:jwt-algorithm": "mention",
+      "internal/conf/jwk.go:224:jwt-algorithm": "mention",
+      "internal/conf/jwk.go:237:jwt-algorithm": "mention",
+      "internal/conf/awskmsjwk/rs256.go:29:classical-signing-more": "use"
+    },
+    "commented": {
+      "internal/api/passkey_virtual_authenticator_test.go:18:elliptic-curve": "comment",
+      "internal/api/passkey_virtual_authenticator_test.go:47:elliptic-curve": "comment",
+      "internal/conf/configuration.go:41:elliptic-curve": "comment",
+      "internal/api/passkey_virtual_authenticator_test.go:256:elliptic-curve": "comment",
+      "internal/api/passkey_virtual_authenticator_test.go:242:elliptic-curve": "comment"
+    },
+    "tests": {
+      "internal/conf/client_assertion_test.go:201:jwt-algorithm": "test",
+      "internal/api/provider/client_assertion_test.go:93:jwt-algorithm": "test",
+      "internal/conf/client_assertion_test.go:180:jwt-algorithm": "test",
+      "internal/api/auth_test.go:151:jwt-algorithm": "test",
+      "internal/api/passkey_virtual_authenticator_test.go:204:elliptic-curve": "test"
+    }
+  },
+  "FiloSottile/age": {
+    "headline": {
+      "doc/age-keygen.1.ronn:22:ecdh": "mention",
+      "tag/tag.go:16:ecdh": "use",
+      "cmd/age/pqc.go:144:elliptic-curve": "mention",
+      "cmd/age/pqc.go:141:elliptic-curve": "mention",
+      "doc/age-inspect.1:28:ecdh": "mention",
+      "doc/age-inspect.1.html:119:ecdh": "mention",
+      "x25519.go:18:key-exchange-more": "use",
+      "doc/age-keygen.1.html:95:ecdh": "mention",
+      "agessh/agessh.go:214:elliptic-curve": "mention",
+      "internal/inspect/inspect.go:36:ecdh": "mention",
+      "doc/age.1.html:340:ecdh": "mention",
+      "agessh/agessh.go:291:elliptic-curve": "use",
+      "agessh/encrypted_keys.go:118:elliptic-curve": "use",
+      "extra/age-plugin-tag/plugin-tag.go:15:elliptic-curve": "mention",
+      "agessh/agessh.go:226:elliptic-curve": "use",
+      "cmd/age-plugin-batchpass/plugin-batchpass.go:33:key-exchange-more": "mention",
+      "x25519.go:182:ecdh": "use",
+      "extra/age-plugin-pq/plugin-pq.go:25:ecdh": "mention",
+      "cmd/age-keygen/keygen.go:26:ecdh": "mention",
+      "x25519.go:124:ecdh": "mention",
+      "pq.go:38:ecdh": "wrong",
+      "agessh/agessh.go:346:elliptic-curve": "mention",
+      "cmd/age-keygen/keygen.go:22:key-exchange-more": "mention",
+      "agessh/agessh.go:258:ecdh": "use",
+      "x25519.go:179:ecdh": "mention",
+      "agessh/agessh.go:19:classical-library": "use"
+    },
+    "commented": {
+      "plugin/encode.go:85:ecdh": "comment",
+      "tag/tag.go:88:elliptic-curve": "comment",
+      "tag/tag.go:173:elliptic-curve": "comment",
+      "x25519.go:51:ecdh": "comment",
+      "agessh/encrypted_keys.go:36:elliptic-curve": "comment"
+    },
+    "tests": {
+      "agessh/agessh_test.go:248:elliptic-curve": "test",
+      "agessh/agessh_test.go:179:ssh-key": "test",
+      "testdata/example.zip.age:2:ecdh": "test",
+      "tag/tag_test.go:218:ecdh": "test",
+      "agessh/agessh_test.go:102:classical-signing-more": "test",
+      "doc/age-plugin-batchpass.1.html:118:key-exchange-more": "test",
+      "doc/age-inspect.1.html:190:key-exchange-more": "test",
+      "doc/age.1.html:259:key-exchange-more": "test",
+      "doc/age-keygen.1.ronn:7:key-exchange-more": "test",
+      "doc/age-keygen.1.ronn:11:key-exchange-more": "test",
+      "doc/age-keygen.1.ronn:61:key-exchange-more": "test",
+      "doc/age-keygen.1.html:75:key-exchange-more": "test",
+      "doc/age-keygen.1.ronn:6:key-exchange-more": "test"
+    }
+  },
+  "jpadilla/pyjwt": {
+    "headline": {
+      "jwt/algorithms.py:157:jwt-algorithm": "mention",
+      "jwt/algorithms.py:884:elliptic-curve": "mention",
+      "jwt/algorithms.py:57:classical-signing-more": "use",
+      "jwt/algorithms.py:58:classical-library": "use",
+      "jwt/algorithms.py:158:jwt-algorithm": "mention",
+      "jwt/algorithms.py:875:elliptic-curve": "mention",
+      "jwt/algorithms.py:97:classical-library": "mention",
+      "jwt/algorithms.py:696:elliptic-curve": "mention",
+      "jwt/algorithms.py:580:key-config": "use",
+      "jwt/algorithms.py:129:jwt-algorithm": "mention",
+      "jwt/algorithms.py:1099:classical-signing": "mention",
+      "jwt/algorithms.py:131:jwt-algorithm": "mention",
+      "jwt/algorithms.py:167:jwt-algorithm": "mention",
+      "jwt/api_jwk.py:49:jwt-algorithm": "mention",
+      "jwt/algorithms.py:1010:classical-library": "mention",
+      "jwt/algorithms.py:766:elliptic-curve": "use",
+      "jwt/algorithms.py:1112:classical-library": "mention",
+      "jwt/api_jwk.py:61:classical-signing": "mention",
+      "jwt/algorithms.py:683:signing-calls": "use",
+      "jwt/algorithms.py:92:classical-library": "mention"
+    },
+    "commented": {
+      "tests/test_advisory.py:82:elliptic-curve": "comment",
+      "tests/test_algorithms.py:1689:elliptic-curve": "comment",
+      "tests/test_algorithms.py:1505:elliptic-curve": "comment",
+      "tests/test_advisory.py:29:elliptic-curve": "comment",
+      "tests/test_algorithms.py:1490:elliptic-curve": "comment"
+    },
+    "tests": {
+      "tests/keys/jwk_ec_pub_P-256.json:4:elliptic-curve": "test",
+      "tests/test_api_jwt.py:516:jwt-algorithm": "test",
+      "tests/keys/jwk_okp_pub_Ed448.json:7:jwt-algorithm": "test",
+      "tests/keys/jwk_ec_key_P-384.json:4:elliptic-curve": "test",
+      "tests/test_algorithms.py:1038:elliptic-curve": "test"
+    }
+  },
+  "paramiko/paramiko": {
+    "headline": {
+      "paramiko/kex_curve25519.py:8:ecdh": "use",
+      "paramiko/transport.py:212:key-config": "mention",
+      "paramiko/transport.py:230:aes-128": "mention",
+      "paramiko/transport.py:216:tls-groups-more": "mention",
+      "paramiko/kex_curve25519.py:71:ecdh": "use",
+      "paramiko/kex_ecdh_nist.py:59:signature-keygen": "use",
+      "paramiko/rsakey.py:43:key-config": "mention",
+      "paramiko/kex_mlkem.py:20:ecdh": "use",
+      "paramiko/agent.py:53:key-config": "mention",
+      "paramiko/ecdsakey.py:301:elliptic-curve": "mention",
+      "paramiko/transport.py:180:aes-128": "mention",
+      "paramiko/ed25519key.py:57:classical-signing-more": "use",
+      "paramiko/transport.py:224:tls-groups-more": "mention",
+      "paramiko/ecdsakey.py:43:elliptic-curve": "mention",
+      "paramiko/kex_ecdh_nist.py:149:tls-groups-more": "mention",
+      "paramiko/transport.py:329:tls-groups-more": "mention",
+      "paramiko/transport.py:335:tls-groups-more": "mention",
+      "paramiko/transport.py:202:elliptic-curve": "mention",
+      "paramiko/kex_ecdh_nist.py:117:ecdh": "use",
+      "paramiko/ecdsakey.py:256:elliptic-curve": "mention"
+    },
+    "commented": {
+      "paramiko/pkey.py:928:elliptic-curve": "comment",
+      "tests/test_kex.py:575:ecdh": "comment",
+      "paramiko/auth_handler.py:474:key-config": "comment",
+      "tests/test_pkey.py:350:elliptic-curve": "comment",
+      "paramiko/auth_handler.py:714:key-config": "comment"
+    },
+    "tests": {
+      "tests/test_transport.py:1129:aes-128": "test",
+      "tests/agent.py:113:key-config": "test",
+      "tests/auth.py:301:elliptic-curve": "test",
+      "tests/auth.py:206:key-config": "test",
+      "tests/test_pkey.py:497:elliptic-curve": "test"
+    }
+  },
+  "Keats/jsonwebtoken": {
+    "headline": {
+      "src/jwk.rs:258:classical-signing-more": "mention",
+      "src/algorithms.rs:82:jwt-algorithm": "mention",
+      "src/crypto/rust_crypto/rsa.rs:144:classical-signing-more": "use",
+      "src/algorithms.rs:34:classical-signing-more": "mention",
+      "src/crypto/rust_crypto/mod.rs:74:elliptic-curve": "use",
+      "src/jwk.rs:218:rsa-encryption": "mention",
+      "src/algorithms.rs:126:jwt-algorithm": "mention",
+      "src/header.rs:385:classical-signing-more": "mention",
+      "src/jwk.rs:839:classical-signing-more": "mention",
+      "src/header.rs:66:aes-128": "mention",
+      "src/crypto/aws_lc/eddsa.rs:7:classical-signing-more": "use",
+      "src/crypto/rust_crypto/ecdsa.rs:12:classical-signing-more": "use",
+      "src/crypto/aws_lc/rsa.rs:115:classical-signing-more": "use",
+      "src/header.rs:17:aes-128": "mention",
+      "src/crypto/rust_crypto/mod.rs:31:classical-signing-more": "use",
+      "src/jwk.rs:211:jwt-algorithm": "mention",
+      "src/crypto/aws_lc/eddsa.rs:33:classical-signing-more": "mention",
+      "src/crypto/rust_crypto/mod.rs:125:classical-signing-more": "use",
+      "src/crypto/aws_lc/mod.rs:91:classical-signing-more": "use",
+      "src/crypto/rust_crypto/rsa.rs:5:classical-signing-more": "use"
+    },
+    "commented": {
+      "src/jwk.rs:348:elliptic-curve": "comment",
+      "src/jwk.rs:164:elliptic-curve": "comment",
+      "src/jwk.rs:341:elliptic-curve": "comment",
+      "src/algorithms.rs:57:classical-signing-more": "comment",
+      "src/algorithms.rs:59:classical-signing-more": "comment"
+    },
+    "tests": {
+      "tests/ecdsa/private_jwtio.pem:1:private-key": "test",
+      "tests/eddsa/mod.rs:47:classical-signing-more": "test",
+      "tests/ecdsa/mod.rs:181:classical-signing-more": "test",
+      "examples/ed25519.rs:1:classical-signing-more": "test",
+      "tests/ecdsa/mod.rs:120:key-config": "test"
+    }
+  },
+  "jwtk/jjwt": {
+    "headline": {
+      "README.adoc:1585:jwt-algorithm": "mention",
+      "README.adoc:82:elliptic-curve": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/ECCurve.java:46:elliptic-curve": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/EdwardsCurve.java:297:jwt-algorithm": "mention",
+      "README.adoc:4005:aes-128": "mention",
+      "README.adoc:108:jwt-algorithm": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/EcSignatureAlgorithm.java:56:classical-signing": "mention",
+      "README.adoc:2324:rsa-encryption": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/EcdhKeyAlgorithm.java:167:ecdh": "mention",
+      "README.adoc:1606:jwt-algorithm": "mention",
+      "README.adoc:1600:jwt-algorithm": "mention",
+      "api/src/main/java/io/jsonwebtoken/security/Jwks.java:230:classical-signing": "mention",
+      "README.adoc:2206:aes-128": "mention",
+      "api/src/main/java/io/jsonwebtoken/SignatureAlgorithm.java:90:jwt-algorithm": "mention",
+      "README.adoc:4194:ecdh": "mention",
+      "README.adoc:2354:ecdh": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/RsaSignatureAlgorithm.java:51:classical-signing-more": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/EcSignatureAlgorithm.java:54:key-config": "mention",
+      "README.adoc:155:aes-128": "mention",
+      "README.adoc:3796:elliptic-curve": "mention",
+      "api/src/main/java/io/jsonwebtoken/security/Jwks.java:195:elliptic-curve": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/StandardKeyAlgorithms.java:36:rsa-encryption": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/RsaSignatureAlgorithm.java:52:key-config": "mention",
+      "api/src/main/java/io/jsonwebtoken/Jwts.java:262:jwt-algorithm": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/StandardCurves.java:31:ecdh": "mention",
+      "api/src/main/java/io/jsonwebtoken/SignatureAlgorithm.java:70:jwt-algorithm": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/StandardKeyAlgorithms.java:22:rsa-encryption-more": "use",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/JcaTemplate.java:254:ecdh": "mention",
+      "api/src/main/java/io/jsonwebtoken/Jwts.java:240:jwt-algorithm": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/RsaSignatureAlgorithm.java:56:key-config": "mention",
+      "impl/src/main/java/io/jsonwebtoken/impl/security/EcSignatureAlgorithm.java:132:classical-signing-more": "use",
+      "api/src/main/java/io/jsonwebtoken/security/Jwks.java:256:ecdh": "mention"
+    },
+    "commented": {
+      "tdjar/src/test/java/io/jsonwebtoken/all/JavaReadmeTest.java:163:elliptic-curve": "comment",
+      "api/src/main/java/io/jsonwebtoken/Jwts.java:833:ecdh": "comment",
+      "api/src/main/java/io/jsonwebtoken/SignatureAlgorithm.java:93:classical-signing-more": "comment",
+      "api/src/main/java/io/jsonwebtoken/security/Jwks.java:233:ecdh": "comment",
+      "api/src/main/java/io/jsonwebtoken/security/Jwks.java:191:elliptic-curve": "comment"
+    },
+    "tests": {
+      "impl/src/test/resources/io/jsonwebtoken/impl/security/Ed25519.pub.pem:16:certificate": "test",
+      "impl/src/test/groovy/io/jsonwebtoken/impl/security/TestCertificates.groovy:75:classical-signing-more": "test",
+      "impl/src/test/groovy/io/jsonwebtoken/impl/DefaultJweHeaderTest.groovy:115:elliptic-curve": "test",
+      "impl/src/test/resources/io/jsonwebtoken/impl/security/RS384.crt.pem:16:certificate": "test",
+      "impl/src/test/groovy/io/jsonwebtoken/impl/security/Pkcs11Test.groovy:314:ecdh": "test"
+    }
+  },
+  "jwt/ruby-jwt": {
+    "headline": {
+      "lib/jwt/jwa/ecdsa.rb:21:classical-signing-more": "use",
+      "lib/jwt/jwa/ecdsa.rb:69:elliptic-curve": "mention",
+      "lib/jwt/jwk/ec.rb:14:classical-signing-more": "mention",
+      "lib/jwt/jwa.rb:6:elliptic-curve": "mention",
+      "lib/jwt/jwa/ecdsa.rb:101:elliptic-curve": "mention",
+      "lib/jwt/jwa/rsa.rb:26:classical-signing-more": "mention",
+      "lib/jwt/jwa/ps.rb:39:jwt-algorithm": "mention",
+      "lib/jwt/jwk/rsa.rb:84:classical-signing-more": "mention",
+      "lib/jwt/jwk/ec.rb:234:elliptic-curve": "mention",
+      "lib/jwt/jwk/ec.rb:91:classical-signing-more": "mention",
+      "lib/jwt/jwa/ecdsa.rb:79:classical-signing-more": "use",
+      "lib/jwt/jwk/ec.rb:235:elliptic-curve": "mention",
+      "lib/jwt/jwa/ps.rb:37:jwt-algorithm": "mention",
+      "lib/jwt/jwa/rsa.rb:38:jwt-algorithm": "mention",
+      "lib/jwt/jwk/ec.rb:69:classical-signing-more": "mention",
+      "lib/jwt/jwk/ec.rb:110:elliptic-curve": "mention",
+      "lib/jwt/jwa/ecdsa.rb:52:elliptic-curve": "mention",
+      "lib/jwt/jwk/ec.rb:163:classical-signing-more": "mention",
+      "lib/jwt/jwa/ecdsa.rb:57:jwt-algorithm": "mention",
+      "lib/jwt/jwk/rsa.rb:174:classical-signing-more": "use"
+    },
+    "commented": {
+      "lib/jwt/jwk/ec.rb:211:elliptic-curve": "comment",
+      "spec/jwt/jwa/ecdsa_spec.rb:102:elliptic-curve": "comment",
+      "lib/jwt/nested_token.rb:11:jwt-algorithm": "comment",
+      "lib/jwt/jwa/ecdsa.rb:5:elliptic-curve": "comment",
+      "lib/jwt/decode.rb:105:classical-signing-more": "comment"
+    },
+    "tests": {
+      "spec/fixtures/keys/ec256-public.pem:1:certificate": "test",
+      "spec/jwt/jwk/ec_spec.rb:243:key-config": "test",
+      "spec/jwt/encoded_token_spec.rb:474:jwt-algorithm": "test",
+      "spec/jwt/jwa/ps_spec.rb:6:jwt-algorithm": "test",
+      "spec/jwt/jwk/decode_with_jwk_spec.rb:118:jwt-algorithm": "test"
+    }
+  },
+  "firebase/php-jwt": {
+    "headline": {
+      "src/JWT.php:302:classical-signing-more": "use",
+      "src/JWK.php:29:elliptic-curve": "mention",
+      "src/JWT.php:67:jwt-algorithm": "mention",
+      "composer.json:27:elliptic-curve": "mention",
+      "src/JWT.php:64:jwt-algorithm": "mention",
+      "src/JWT.php:749:classical-signing-more": "mention",
+      "src/JWT.php:68:jwt-algorithm": "mention",
+      "src/JWK.php:234:certificate": "mention",
+      "src/JWK.php:23:key-config": "mention",
+      "src/JWT.php:338:jwt-algorithm": "mention",
+      "src/JWT.php:349:classical-signing-php": "use",
+      "src/JWK.php:36:elliptic-curve": "mention",
+      "src/JWK.php:40:ecdh": "mention",
+      "src/JWT.php:811:classical-signing-more": "mention",
+      "src/JWT.php:60:jwt-algorithm": "mention",
+      "composer.json:28:classical-signing-more": "mention",
+      "src/JWT.php:159:jwt-algorithm": "mention",
+      "composer.json:26:elliptic-curve": "mention",
+      "src/JWT.php:278:jwt-algorithm": "mention",
+      "src/JWT.php:294:jwt-algorithm": "mention"
+    },
+    "commented": {
+      "src/JWT.php:790:classical-signing-more": "comment",
+      "src/JWT.php:828:classical-signing-more": "comment",
+      "src/JWT.php:83:jwt-algorithm": "comment",
+      "src/JWT.php:632:elliptic-curve": "comment",
+      "src/JWT.php:569:elliptic-curve": "comment"
+    },
+    "tests": {
+      "tests/Unit/JWTTest.php:493:classical-signing-more": "test",
+      "tests/Unit/JWTTest.php:546:classical-signing-more": "test",
+      "tests/Unit/data/ec-jwkset.json:24:elliptic-curve": "test",
+      "tests/Unit/JWTTest.php:408:jwt-algorithm": "test",
+      "tests/Unit/JWTTest.php:609:jwt-algorithm": "test"
+    }
+  },
+  "h5bp/server-configs-nginx": {
+    "headline": {
+      "h5bp/tls/policy_strict.conf:44:tls-groups-more": "use",
+      "h5bp/tls/policy_balanced.conf:17:tls-groups-more": "use",
+      "h5bp/tls/policy_balanced.conf:20:tls-groups": "use",
+      "h5bp/tls/policy_strict.conf:47:tls-groups": "use"
+    },
+    "commented": {
+      "h5bp/tls/policy_strict.conf:18:elliptic-curve": "comment",
+      "h5bp/tls/policy_strict.conf:21:tls-groups": "comment",
+      "h5bp/tls/policy_balanced.conf:8:elliptic-curve": "comment"
+    },
+    "tests": {}
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "repo": "panva/node-oidc-provider",
+    "commit": "48924b4be24cc0b9abb2ee2a6f8fde0167b9335b",
+    "language": "JavaScript"
+  },
+  {
+    "repo": "nextauthjs/next-auth",
+    "commit": "a1a16a5a7780488c7449feece410033f445d0b31",
+    "language": "TypeScript"
+  },
+  {
+    "repo": "auth0/node-jsonwebtoken",
+    "commit": "b924272f29192e12926b5414546f7c5bfcc9579d",
+    "language": "JavaScript"
+  },
+  {
+    "repo": "supabase/auth",
+    "commit": "0c8e2523a25d295cc56ad8dda3175bb0d131fcae",
+    "language": "Go"
+  },
+  {
+    "repo": "FiloSottile/age",
+    "commit": "27282b6f4feedd127d810e21e119d1ca61fcbadb",
+    "language": "Go"
+  },
+  {
+    "repo": "jpadilla/pyjwt",
+    "commit": "0d231bfe088fc9af9a102ad04533daa50cbb2ac5",
+    "language": "Python"
+  },
+  {
+    "repo": "paramiko/paramiko",
+    "commit": "0e9ccb91e0f9a68f2587233d523ad7fe46e730fe",
+    "language": "Python"
+  },
+  {
+    "repo": "Keats/jsonwebtoken",
+    "commit": "086698c51620fb4fe113e3e1c0e7825b52108b25",
+    "language": "Rust"
+  },
+  {
+    "repo": "jwtk/jjwt",
+    "commit": "fb71496164c71442d08adec4571d9616ed5e1b8d",
+    "language": "Java"
+  },
+  {
+    "repo": "jwt/ruby-jwt",
+    "commit": "80719fef5efe8ae6a9f3aafe4a9e66a8f26dc8d7",
+    "language": "Ruby"
+  },
+  {
+    "repo": "firebase/php-jwt",
+    "commit": "99efeb17d6def8c0295777f2d45b07ff4fdb4e40",
+    "language": "PHP"
+  },
+  {
+    "repo": "h5bp/server-configs-nginx",
+    "commit": "73a91b4b2b74271703f49561e82ce1c08d0b1f5b",
+    "language": "nginx"
+  },
+  {
+    "repo": "expressjs/express",
+    "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+    "language": "JavaScript",
+    "control": true
+  },
+  {
+    "repo": "pallets/flask",
+    "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+    "language": "Python",
+    "control": true
+  }
+]

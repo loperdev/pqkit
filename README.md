@@ -263,8 +263,8 @@ CBOM has one entry per kind of finding with every location as evidence; because
 the scanner matches text, an entry names what a rule looks for, not one exact
 algorithm and key size.
 
-Findings in test, fixture and example files (recognised by path, such as `test/`,
-`fixtures/`, `*_test.go` or `*.spec.ts`) are counted separately from the rest, and
+Findings in test, fixture, example and documentation files (recognised by path, such
+as `test/`, `fixtures/`, `docs/`, `*_test.go` or `*.spec.ts`) are counted separately from the rest, and
 the same thing found several times in one file is printed as one row. `--all`
 lists everything; `--no-tests` leaves those files unread. In JSON output such a
 finding has `"test": true`.
@@ -282,6 +282,17 @@ Use `--fail-on high` to fail a CI build; it counts test files too unless you pas
 `pqkit-ignore` on a line, as a word of its own, to silence it; the report lists
 every silenced finding, so a reviewer can see when one is added.
 
+### How accurate it is
+
+`npm run bench:real` scans fourteen open-source projects pinned at fixed commits
+(`bench/realworld.json`) and compares the result with a hand-labelled sample of
+their findings (`bench/labels.json`, labelled by one reviewer). At this version, of
+205 sampled findings outside tests, comments and documentation, 26% were code or
+configuration that uses classical public-key cryptography, 74% named a real
+classical algorithm without using it there (a list of supported algorithms, a type,
+an error message) and none were wrong. The two projects with no cryptography of
+their own had no findings. Read a finding as "this algorithm appears here".
+
 ### In GitHub Actions
 
 ```yaml
@@ -291,7 +302,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: loperdev/pqkit@v0.1.2
+  - uses: loperdev/pqkit@v0.1.3
     with:
       fail-on: high        # optional: fail the job on high findings
 ```

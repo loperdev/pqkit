@@ -1,6 +1,6 @@
 {
   "name": "pqtoolkit",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Quantum-safe encryption and signatures in a few lines, plus a scanner that finds the old algorithms in a codebase.",
   "license": "Apache-2.0",
   "author": "Devendra Vyas",
@@ -52,6 +52,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.include='src/**' --coverage.exclude='src/cli.ts'",
     "bench": "npm run build && node bench/run.mjs",
+    "bench:real": "npm run build && node bench/realworld.mjs fetch && node bench/realworld.mjs check",
     "test:browser": "npm run build && node scripts/browser-test.mjs",
     "check:package": "npm run build && npx --yes publint@0.3.25 && npx --yes @arethetypeswrong/cli@0.18.5 --pack . --profile esm-only",
     "prepack": "npm run build"

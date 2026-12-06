@@ -1,0 +1,72 @@
+{
+  "panva/node-oidc-provider": {
+    "headline": 135,
+    "tests": 682,
+    "commented": 75
+  },
+  "nextauthjs/next-auth": {
+    "headline": 2,
+    "tests": 3,
+    "commented": 5
+  },
+  "auth0/node-jsonwebtoken": {
+    "headline": 19,
+    "tests": 72,
+    "commented": 2
+  },
+  "supabase/auth": {
+    "headline": 31,
+    "tests": 68,
+    "commented": 8
+  },
+  "FiloSottile/age": {
+    "headline": 88,
+    "tests": 101,
+    "commented": 27
+  },
+  "jpadilla/pyjwt": {
+    "headline": 93,
+    "tests": 219,
+    "commented": 25
+  },
+  "paramiko/paramiko": {
+    "headline": 128,
+    "tests": 191,
+    "commented": 25
+  },
+  "Keats/jsonwebtoken": {
+    "headline": 211,
+    "tests": 88,
+    "commented": 34
+  },
+  "jwtk/jjwt": {
+    "headline": 106,
+    "tests": 354,
+    "commented": 97
+  },
+  "jwt/ruby-jwt": {
+    "headline": 63,
+    "tests": 281,
+    "commented": 8
+  },
+  "firebase/php-jwt": {
+    "headline": 37,
+    "tests": 113,
+    "commented": 17
+  },
+  "h5bp/server-configs-nginx": {
+    "headline": 4,
+    "tests": 0,
+    "commented": 3
+  },
+  "expressjs/express": {
+    "headline": 0,
+    "tests": 0,
+    "commented": 0
+  },
+  "pallets/flask": {
+    "headline": 0,
+    "tests": 0,
+    "commented": 0
+  }
+}
