@@ -1,5 +1,6 @@
 import { closeSync, constants, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, resolve } from 'node:path';
+import { withoutComments } from './comments.js';
 import { anyOf, requiredStrings } from './prefilter.js';
 import { HYBRID_NAME, HYBRID_RULES, KINDS, QUANTUM_SAFE, RULES } from './rules.js';
 import type { Kind, Severity } from './rules.js';
@@ -19,6 +20,8 @@ export interface Finding {
   file: string;
   line: number;
   excerpt: string;
+  // Set when the file looks like a test, fixture or example by its path.
+  test?: true;
 }
 
 export interface QuantumSafeHit {
@@ -42,16 +45,32 @@ export interface ScanResult {
     unread: UnreadFile[];
     // Folders skipped by name, such as node_modules and build.
     folders: string[];
+    // Test files left unread because the scan was run without tests.
+    testFiles: number;
   };
   // Findings on lines carrying the pqkit-ignore marker. Not counted in the summary.
   silenced: Finding[];
+  // Matches that lie only in a comment. Not counted in the summary.
+  commented: Finding[];
   findings: Finding[];
   quantumSafe: QuantumSafeHit[];
   summary: Record<Severity, number>;
+  // The part of the summary that comes from test files.
+  inTests: Record<Severity, number>;
 }
 
 export interface ScanOptions {
   maxFileBytes?: number;
+  // false leaves test files unread.
+  tests?: boolean;
+}
+
+const TEST_FOLDER = /(?:^|\/)(?:tests?|__tests__|__mocks__|specs?|testdata|test[-_]?data|testing|fixtures|e2e|examples?|samples?|certification|conformance)\//i;
+const TEST_FILE = /(?:^|\/)(?:[^/]*[._-](?:tests?|specs?|e2e)\.[^/]+|[^/]+_test\.[a-z]+|test_[^/]+\.py|conftest\.py|[^/]+Tests?\.(?:java|kt|cs|swift|scala)|[^/]+_spec\.rb)$/;
+
+export function isTestFile(file: string): boolean {
+  const path = file.replaceAll('\\', '/');
+  return TEST_FOLDER.test(path) || TEST_FILE.test(path);
 }
 
 const SKIP_DIRECTORIES = new Set([
@@ -273,8 +292,13 @@ function matchLine(parts: string[], file: string, line: number, keyData: boolean
   return worst;
 }
 
-export function scanText(text: string, file: string): { findings: Finding[]; silenced: Finding[]; quantumSafe: QuantumSafeHit[] } {
+// Key material is reported wherever it stands, a comment included.
+const KEY_MATERIAL = RULES.filter((rule) => rule.sensitive).map((rule) => rule.pattern);
+
+export function scanText(text: string, file: string): { findings: Finding[]; silenced: Finding[]; commented: Finding[]; quantumSafe: QuantumSafeHit[] } {
   const findings: Finding[] = [];
+  const commented: Finding[] = [];
+  let code: string[] | null | undefined;
   const silenced: Finding[] = [];
   const quantumSafe: QuantumSafeHit[] = [];
   const name = printable(file);
@@ -288,7 +312,15 @@ export function scanText(text: string, file: string): { findings: Finding[]; sil
     insideKey = keyData || PRIVATE_KEY_BEGIN.test(lines[index]);
     const line = lines[index];
     const parts = windows(line);
-    const finding = matchLine(parts, name, index + 1, keyData) ?? matchLine(rewritten(line, lines[index + 1]), name, index + 1, keyData);
+    let finding = matchLine(parts, name, index + 1, keyData) ?? matchLine(rewritten(line, lines[index + 1]), name, index + 1, keyData);
+    if (finding && !keyData && !insideKey && !IGNORE_MARKER.test(line) && !KEY_MATERIAL.some((pattern) => pattern.test(line))) {
+      if (code === undefined) code = withoutComments(lines, file);
+      if (code && code[index] !== line) {
+        const inCode = matchLine(windows(code[index]), name, index + 1, false) ?? matchLine(rewritten(code[index], code[index + 1]), name, index + 1, false);
+        if (!inCode && commented.length < PER_FILE) commented.push(finding);
+        finding = inCode;
+      }
+    }
     if (finding && findings.length >= PER_FILE && !(IGNORE_MARKER.test(line) && !keyData)) {
       dropped++;
       continue;
@@ -314,7 +346,7 @@ export function scanText(text: string, file: string): { findings: Finding[]; sil
     findings.push({ rule: 'more-findings', kind: 'unchecked', severity: KINDS.unchecked.severity, title: `${dropped} more findings in this file are not listed`, file: name, line: 0, excerpt: '' });
   }
   forget();
-  return { findings, silenced, quantumSafe };
+  return { findings, silenced, commented, quantumSafe };
 }
 
 function looksLikeUtf16(content: Buffer): 'le' | 'be' | null {
@@ -383,9 +415,11 @@ export function scan(path: string, options: ScanOptions = {}): ScanResult {
   const listed = single ? { files: [root], byType: 0, folders: [], links: [], unreadable: [], special: [] } : listFiles(root);
   const findings: Finding[] = [];
   const silenced: Finding[] = [];
+  const commented: Finding[] = [];
   const quantumSafe: QuantumSafeHit[] = [];
   const unread: UnreadFile[] = [];
   let filesScanned = 0;
+  let testFiles = 0;
   // Anything that could hold code and could not be checked must not pass as clean.
   const unchecked = (file: string, reason: UnreadFile['reason']) => {
     unread.push({ file, reason });
@@ -396,6 +430,12 @@ export function scan(path: string, options: ScanOptions = {}): ScanResult {
   for (const path of listed.special) unread.push({ file: printable(relative(root, path)), reason: 'not a regular file' });
   for (const file of listed.files) {
     const name = printable(single ? file : relative(root, file));
+    const test = !single && isTestFile(relative(root, file));
+    if (test && options.tests === false) {
+      testFiles++;
+      continue;
+    }
+    const add = (list: Finding[], finding: Finding) => list.push(test ? { ...finding, test: true } : finding);
     let texts: string[];
     try {
       const content = single ? readWhole(file, limit) : readListed(file, limit);
@@ -427,7 +467,7 @@ export function scan(path: string, options: ScanOptions = {}): ScanResult {
         excerpt: tidy(hit.text),
       };
       seen.add(`d:${hit.line}`);
-      (IGNORE_MARKER.test(hit.text) ? silenced : findings).push(finding);
+      add(IGNORE_MARKER.test(hit.text) ? silenced : findings, finding);
     }
     for (const text of texts) {
       if (lockfile) break;
@@ -435,21 +475,28 @@ export function scan(path: string, options: ScanOptions = {}): ScanResult {
       // A manifest line already listed as a dependency is not listed again as a library name.
       result.findings = result.findings.filter((finding) => !(finding.rule === 'classical-library' && seen.has(`d:${finding.line}`)));
       result.silenced = result.silenced.filter((finding) => !(finding.rule === 'classical-library' && seen.has(`d:${finding.line}`)));
-      for (const finding of result.findings) if (fresh(`f:${finding.line}:${finding.rule}`)) findings.push(finding);
-      for (const finding of result.silenced) if (fresh(`s:${finding.line}:${finding.rule}`)) silenced.push(finding);
+      for (const finding of result.findings) if (fresh(`f:${finding.line}:${finding.rule}`)) add(findings, finding);
+      for (const finding of result.silenced) if (fresh(`s:${finding.line}:${finding.rule}`)) add(silenced, finding);
+      for (const finding of result.commented) if (fresh(`c:${finding.line}:${finding.rule}`)) add(commented, finding);
       for (const hit of result.quantumSafe) if (fresh(`q:${hit.line}`)) quantumSafe.push(hit);
     }
   }
   findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   const summary: Record<Severity, number> = { high: 0, medium: 0, low: 0 };
-  for (const finding of findings) summary[finding.severity]++;
+  const inTests: Record<Severity, number> = { high: 0, medium: 0, low: 0 };
+  for (const finding of findings) {
+    summary[finding.severity]++;
+    if (finding.test) inTests[finding.severity]++;
+  }
   return {
     root: printable(root),
     filesScanned,
-    skipped: { byType: listed.byType, unread, folders: listed.folders },
+    skipped: { byType: listed.byType, unread, folders: listed.folders, testFiles },
     silenced,
+    commented,
     findings,
     quantumSafe,
     summary,
+    inTests,
   };
 }

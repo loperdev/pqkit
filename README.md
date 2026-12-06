@@ -261,7 +261,24 @@ bill of materials, the inventory format many compliance programmes ask for (its
 output validates against the official 1.6 schema). The
 CBOM has one entry per kind of finding with every location as evidence; because
 the scanner matches text, an entry names what a rule looks for, not one exact
-algorithm and key size. Use `--fail-on high` to fail a CI build. Put
+algorithm and key size.
+
+Findings in test, fixture and example files (recognised by path, such as `test/`,
+`fixtures/`, `*_test.go` or `*.spec.ts`) are counted separately from the rest, and
+the same thing found several times in one file is printed as one row. `--all`
+lists everything; `--no-tests` leaves those files unread. In JSON output such a
+finding has `"test": true`.
+
+A match that lies only in a comment is not counted. The report says how many there
+were, `--all` lists them, and JSON output has them under `commented`. Comments are
+recognised in JavaScript and TypeScript, Go, Java, Kotlin, Scala, Swift, Dart, C,
+C++, C#, Objective-C, Rust, PHP, Python, Ruby, Perl, Elixir, shell, Terraform,
+YAML, TOML and common config files; elsewhere every line is treated as code. Key
+material is reported wherever it stands, comments included. This is a small
+tokenizer, not a parser: where it is unsure it treats text as code.
+
+Use `--fail-on high` to fail a CI build; it counts test files too unless you pass
+`--no-tests`. Put
 `pqkit-ignore` on a line, as a word of its own, to silence it; the report lists
 every silenced finding, so a reviewer can see when one is added.
 
@@ -274,7 +291,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: loperdev/pqkit@v0.1.0
+  - uses: loperdev/pqkit@v0.1.1
     with:
       fail-on: high        # optional: fail the job on high findings
 ```

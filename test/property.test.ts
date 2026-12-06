@@ -196,7 +196,10 @@ describe('properties', { timeout: 600_000 }, () => {
     fc.assert(
       fc.property(noise, noise, fc.constantFrom("crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })", "crypto.createECDH('secp256k1')", "jwt.sign(payload, key, { algorithm: 'RS256' })"), (before, after, planted) => {
         const result = scanText([...before, planted, ...after].join('\n'), 'file.js');
-        return result.findings.some((finding) => finding.line === before.length + 1);
+        const here = (finding: { line: number }) => finding.line === before.length + 1;
+        // Only an open block comment above may move it, and then it is still listed.
+        if (before.some((line) => line.includes('/*'))) return result.findings.some(here) || result.commented.some(here);
+        return result.findings.some(here);
       }),
       { numRuns: 1500 },
     );

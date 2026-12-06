@@ -59,6 +59,7 @@ ${bold('Migration')}
       --sarif                           SARIF 2.1.0, for GitHub code scanning
       --cbom                            CycloneDX 1.6 cryptography bill of materials
       --all                             list every finding
+      --no-tests                        leave test, fixture and example files unread
       --fail-on <high|medium|low>       exit 1 at this severity or above (for CI)
 
 ${bold('Options')}
@@ -329,8 +330,9 @@ const inert = (text: string) => text.replace(/^(\s*):(?=:)/, '$1: ').replace(/##
 function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: string): void {
   console.log(`\n${bold('pqkit scan')}  ${shown(result.root)}`);
   console.log(dim(`${result.filesScanned} files read in ${seconds}s`));
-  const { byType, unread, folders } = result.skipped;
+  const { byType, unread, folders, testFiles } = result.skipped;
   if (byType > 0) console.log(dim(`${byType} files skipped by type (documentation, images, lockfiles, minified files)`));
+  if (testFiles > 0) console.log(dim(`${testFiles} test files not read (--no-tests)`));
   if (folders.length > 0) {
     const names = (showAll ? folders : folders.slice(0, 6)).map(inert).join(', ');
     console.log(dim(`${folders.length} folders skipped by name: ${names}${!showAll && folders.length > 6 ? ', ... (use --all)' : ''}`));
@@ -343,6 +345,10 @@ function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: s
     console.log(yellow(`${result.silenced.length} findings silenced with pqkit-ignore:`));
     printList(result.silenced.map((finding) => `        ${inert(finding.file)}:${finding.line}  ${dim(finding.title)}`), showAll, 5);
   }
+  if (result.commented.length > 0) {
+    console.log(dim(`${result.commented.length} matches inside comments, not counted${showAll ? ':' : ' (use --all to list them)'}`));
+    if (showAll) for (const finding of result.commented) console.log(dim(`        ${inert(finding.file)}:${finding.line}  ${finding.title}`));
+  }
   console.log('');
 
   const groups = new Map<Kind, Finding[]>();
@@ -352,17 +358,39 @@ function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: s
     groups.set(finding.kind, list);
   }
 
+  const row = (finding: Finding, more: number[] = []) => {
+    const rest = more.length === 0 ? '' : `  (+${more.length} more in this file: line${more.length === 1 ? '' : 's'} ${more.slice(0, 5).join(', ')}${more.length > 5 ? ', ...' : ''})`;
+    console.log(`        ${inert(finding.file)}${finding.line ? `:${finding.line}` : ''}  ${dim(finding.title + rest)}`);
+    if (finding.excerpt) console.log(`            ${dim(inert(finding.excerpt))}`);
+  };
+
   for (const [kind, findings] of groups) {
     const info = KINDS[kind];
-    console.log(`${severityLabel(info.severity)}  ${bold(info.heading)}  ${dim(`${findings.length} found`)}`);
+    const main = findings.filter((finding) => !finding.test);
+    const tests = findings.length - main.length;
+    const count = tests === 0 ? `${main.length} found` : `${main.length} found, ${tests} more in test files`;
+    console.log(`${severityLabel(info.severity)}  ${bold(info.heading)}  ${dim(count)}`);
     console.log(`        ${info.why}`);
     console.log(`        ${cyan('Fix:')} ${info.fix}\n`);
-    const shown = showAll ? findings : findings.slice(0, GROUP_LIMIT);
-    for (const finding of shown) {
-      console.log(`        ${inert(finding.file)}${finding.line ? `:${finding.line}` : ''}  ${dim(finding.title)}`);
-      if (finding.excerpt) console.log(`            ${dim(inert(finding.excerpt))}`);
+    if (showAll) {
+      for (const finding of main) row(finding);
+      if (tests > 0) console.log(dim('\n        In test files:'));
+      for (const finding of findings) if (finding.test) row(finding);
+    } else {
+      // The same thing found again in the same file is one row.
+      const rows = new Map<string, { first: Finding; more: number[] }>();
+      for (const finding of main) {
+        const key = `${finding.file}\n${finding.title}`;
+        const entry = rows.get(key);
+        if (entry) entry.more.push(finding.line);
+        else rows.set(key, { first: finding, more: [] });
+      }
+      const listed = [...rows.values()];
+      for (const entry of listed.slice(0, GROUP_LIMIT)) row(entry.first, entry.more);
+      const hidden = listed.slice(GROUP_LIMIT).reduce((sum, entry) => sum + 1 + entry.more.length, 0);
+      if (hidden > 0) console.log(dim(`        ... and ${hidden} more (use --all)`));
+      if (tests > 0) console.log(dim(`        ${tests} in test files (use --all to list them, --no-tests to leave them out)`));
     }
-    if (shown.length < findings.length) console.log(dim(`        ... and ${findings.length - shown.length} more (use --all)`));
     console.log('');
   }
 
@@ -376,14 +404,19 @@ function printScan(result: ReturnType<typeof scan>, showAll: boolean, seconds: s
   if (high + medium + low === 0) {
     const gaps = [
       result.silenced.length > 0 ? `${result.silenced.length} silenced` : '',
+      result.commented.length > 0 ? `${result.commented.length} in comments` : '',
       folders.length > 0 ? `${folders.length} folders not checked` : '',
       byType > 0 ? `${byType} files skipped by type` : '',
+      testFiles > 0 ? `${testFiles} test files not read` : '',
     ].filter(Boolean);
     if (gaps.length === 0) console.log(`${green('No findings')} in the files that were read. This checks your own source and`);
     else console.log(`${bold('No findings')} in the files that were read (${gaps.join(', ')}). This checks your own source and`);
     console.log('config. It cannot see inside installed packages or the HTTPS your hosting provider handles.');
   } else {
-    console.log(`${bold('Total')}  ${red(`${high} high`)}  ${yellow(`${medium} medium`)}  ${dim(`${low} low`)}`);
+    const t = result.inTests;
+    const inTests = t.high + t.medium + t.low;
+    console.log(`${bold('Total')}  ${red(`${high - t.high} high`)}  ${yellow(`${medium - t.medium} medium`)}  ${dim(`${low - t.low} low`)}`);
+    if (inTests > 0) console.log(dim(`plus ${t.high} high, ${t.medium} medium, ${t.low} low in test files, which --fail-on also counts`));
     console.log(dim('This is a text search of your own source and config: each result is a place to look,'));
     console.log(dim('not proof of a weakness. Add "pqkit-ignore" on a line to silence it.'));
   }
@@ -428,7 +461,7 @@ const COMMANDS: Record<string, { options: string[]; names: [number, number] }> =
   sign: { options: ['key', 'out', 'context', 'force'], names: [1, 1] },
   verify: { options: ['public', 'context'], names: [1, 2] },
   inspect: { options: [], names: [1, 1] },
-  scan: { options: ['json', 'sarif', 'cbom', 'all', 'fail-on'], names: [0, 1] },
+  scan: { options: ['json', 'sarif', 'cbom', 'all', 'no-tests', 'fail-on'], names: [0, 1] },
 };
 
 function main(): number {
@@ -450,6 +483,7 @@ function main(): number {
       cbom: { type: 'boolean', default: false },
       all: { type: 'boolean', default: false },
       'fail-on': { type: 'string' },
+      'no-tests': { type: 'boolean' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -567,7 +601,7 @@ function main(): number {
       if (failOn !== undefined && !['high', 'medium', 'low'].includes(failOn)) throw new UsageError('--fail-on takes high, medium or low.');
       if ([values.json, values.sarif, values.cbom].filter(Boolean).length > 1) throw new UsageError('Choose one of --json, --sarif and --cbom.');
       const started = performance.now();
-      const result = scan(target);
+      const result = scan(target, { tests: !values['no-tests'] });
       if (values.json) console.log(JSON.stringify(result, null, 2));
       else if (values.sarif) console.log(JSON.stringify(toSarif(result, packageVersion()), null, 2));
       else if (values.cbom) console.log(JSON.stringify(toCbom(result, packageVersion(), { serialNumber: `urn:uuid:${randomUUID()}`, timestamp: new Date().toISOString() }), null, 2));

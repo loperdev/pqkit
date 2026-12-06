@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { anyOf, requiredStrings } from '../src/prefilter.js';
+import { withoutComments } from '../src/comments.js';
 import { RULES } from '../src/rules.js';
-import { redact, scan, scanText } from '../src/scan.js';
+import { spawnSync } from 'node:child_process';
+import { isTestFile, redact, scan, scanText } from '../src/scan.js';
 
 function rulesFor(line: string): string[] {
   return scanText(line, 'x').findings.map((finding) => finding.rule);
@@ -562,6 +564,142 @@ describe('dependency scanning', () => {
     for (const component of bom.components) {
       expect(typeof component.name).toBe('string');
       for (const entry of component.evidence.occurrences) expect(typeof entry.location).toBe('string');
+    }
+  });
+});
+
+describe('test files and repeated findings', () => {
+  const root = mkdtempSync(join(tmpdir(), 'pqkit-tests-'));
+  const cli = new URL('../dist/cli.js', import.meta.url).pathname;
+  const run = (...args: string[]) => spawnSync(process.execPath, [cli, 'scan', root, ...args], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  beforeAll(() => {
+    mkdirSync(join(root, 'src'));
+    mkdirSync(join(root, 'test'));
+    writeFileSync(join(root, 'src', 'algs.js'), "const a = 'RSA-OAEP';\nconst b = 'RSA-OAEP-256';\nconst c = 'RSA-OAEP-384';\n");
+    writeFileSync(join(root, 'src', 'auth_test.go'), 'priv, _ := ecdh.X25519().GenerateKey(rand.Reader)\n');
+    writeFileSync(join(root, 'test', 'keys.js'), 'crypto.publicEncrypt(key, data)\n');
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it('recognises test files by folder and by name', () => {
+    for (const file of ['test/a.js', 'src/__tests__/a.ts', 'pkg/auth_test.go', 'a.test.ts', 'a.spec.js', 'tests/test_keys.py', 'app/KeyTest.java', 'spec/key_spec.rb', 'types/api-tests.ts', 'lib\\fixtures\\key.pem']) {
+      expect(isTestFile(file), file).toBe(true);
+    }
+    for (const file of ['src/attestation.ts', 'lib/latest.js', 'contest/a.js', 'src/testing.go', 'protest.py', 'src/inspect.ts']) {
+      expect(isTestFile(file), file).toBe(false);
+    }
+  });
+
+  it('marks findings in test files and counts them separately', () => {
+    const result = scan(root);
+    expect(result.summary).toEqual({ high: 5, medium: 0, low: 0 });
+    expect(result.inTests).toEqual({ high: 2, medium: 0, low: 0 });
+    expect(result.findings.filter((finding) => finding.test).map((finding) => finding.file).sort()).toEqual(['src/auth_test.go', 'test/keys.js']);
+    expect(result.findings.find((finding) => finding.file === 'src/algs.js')).not.toHaveProperty('test');
+  });
+
+  it('leaves test files unread when asked, and says how many', () => {
+    const result = scan(root, { tests: false });
+    expect(result.summary).toEqual({ high: 3, medium: 0, low: 0 });
+    expect(result.skipped.testFiles).toBe(2);
+    expect(result.filesScanned).toBe(1);
+  });
+
+  it('does not treat a single file as a test because of where it lives', () => {
+    expect(scan(join(root, 'test', 'keys.js'), { tests: false }).summary.high).toBe(1);
+  });
+
+  it('prints repeats in one file as one row and test files as a count', () => {
+    const out = run().stdout;
+    expect(out).toContain('3 found, 2 more in test files');
+    expect(out).toContain('src/algs.js:1  RSA encryption  (+2 more in this file: lines 2, 3)');
+    expect(out).not.toContain('src/algs.js:2');
+    expect(out).not.toContain('keys.js');
+    expect(out).toContain('Total  3 high  0 medium  0 low');
+    expect(out).toContain('plus 2 high, 0 medium, 0 low in test files');
+    const all = run('--all').stdout;
+    expect(all).toContain('src/algs.js:2');
+    expect(all).toContain('test/keys.js:1');
+  });
+
+  it('counts test files towards --fail-on unless they are left out', () => {
+    rmSync(join(root, 'src', 'algs.js'));
+    expect(run('--fail-on', 'high').status).toBe(1);
+    const without = run('--fail-on', 'high', '--no-tests');
+    expect(without.status).toBe(0);
+    expect(without.stdout).toContain('2 test files not read');
+  });
+});
+
+describe('names that only look like curves', () => {
+  it('does not report a module path segment as a key exchange', () => {
+    expect(rulesFor('\tgithub.com/x448/float16 v0.8.4 // indirect')).toEqual([]);
+    expect(rulesFor("import { x448 } from '@noble/curves/ed448';")).toContain('ecdh');
+    expect(rulesFor('const shared = x25519.getSharedSecret(a, b)')).toContain('ecdh');
+  });
+});
+
+describe('comments', () => {
+  const strip = (file: string, ...lines: string[]) => withoutComments(lines, file);
+  const split = (file: string, ...lines: string[]) => {
+    const result = scanText(lines.join('\n'), file);
+    return { found: result.findings.map((f) => f.line), commented: result.commented.map((f) => f.line) };
+  };
+
+  it('blanks comments and leaves code and strings as written', () => {
+    expect(strip('a.ts', 'a(); // RSA', 'b(); /* x */ c();', '/* open', 'still */ d();')).toEqual(['a();       ', 'b();         c();', '       ', '         d();']);
+    expect(strip('a.py', 'x = 1  # note', '"""doc # not a comment"""', "s = 'a # b'")).toEqual(['x = 1        ', '"""doc # not a comment"""', "s = 'a # b'"]);
+    expect(strip('a.env', '# RSA', 'KEY=a # b')).toEqual(['', 'KEY=a # b']);
+    expect(strip('a.html', '<!-- x -->')).toBeNull();
+    expect(strip('Makefile', '# x')).toBeNull();
+  });
+
+  it('reads every doubtful case as code', () => {
+    const same = (file: string, line: string) => expect(strip(file, line), line).toEqual([line]);
+    same('a.js', 'const u = "http://example.com/*";');
+    same('a.js', "const u = 'it is // not a comment';");
+    same('a.js', 'const t = `a // b /* c`;');
+    same('a.js', 'const r = /\\/*/.test(s); createECDH(x)');
+    same('a.js', 'const r = x.replace(/["\']/g, "") + createECDH(x)');
+    same('a.js', 'if (ok) /[/*]/.test(s) && createECDH(x)');
+    same('a.js', 'fetch(http://example.com)');
+    same('a.rs', "fn f(x: &'static str) {} // an unpaired quote keeps the rest as code");
+    same('a.sh', 'echo $# ${#arr[@]} a#b');
+    same('a.php', '#[Attribute]');
+    same('a.yml', "run: echo 'don''t # stop'");
+    expect(strip('a.js', 'const t = `open', 'createECDH(x) // still a template', '` + done // real')).toEqual(['const t = `open', 'createECDH(x) // still a template', '` + done        ']);
+    expect(strip('a.go', 'var s = `raw', '// not a comment', '`')?.[1]).toBe('// not a comment');
+  });
+
+  it('lists a match that lies only in a comment apart from the findings', () => {
+    expect(split('a.ts', '// uses ECDSA recovery', "const k = createECDH('secp256k1') // ECDH", '/* ECDSA signing', ' * RSA-OAEP */', "jwt.sign(p, k, { algorithm: 'RS256' })")).toEqual({ found: [2, 5], commented: [1, 3, 4] });
+    expect(split('a.py', '# rsa.generate_private_key(65537, 2048)', 'key = rsa.generate_private_key(65537, 2048)  # RSA')).toEqual({ found: [2], commented: [1] });
+    expect(split('sshd.conf', '#KexAlgorithms curve25519-sha256', 'KexAlgorithms curve25519-sha256')).toEqual({ found: [2], commented: [1] });
+    expect(split('notes', '// uses ECDSA recovery')).toEqual({ found: [1], commented: [] });
+  });
+
+  it('reports the code on a line, not a worse thing named in its comment', () => {
+    const result = scanText("jwt.sign(p, k, { algorithm: 'RS256' }) // not RSA-OAEP", 'a.ts');
+    expect(result.findings.map((f) => f.rule)).toEqual(['jwt-algorithm']);
+  });
+
+  it('still reports key material and honours pqkit-ignore inside a comment', () => {
+    expect(split('a.ts', '// -----BEGIN RSA PRIVATE KEY-----', '/*', '-----BEGIN PRIVATE KEY-----', 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASC', '*/', '// ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabc user@host').found).toEqual([1, 3, 6]);
+    const ignored = scanText("createECDH('secp256k1') // pqkit-ignore", 'a.ts');
+    expect([ignored.findings.length, ignored.silenced.length, ignored.commented.length]).toEqual([0, 1, 0]);
+  });
+
+  it('keeps comment matches out of the summary and lists them in the result', () => {
+    const root = mkdtempSync(join(tmpdir(), 'pqkit-comments-'));
+    try {
+      mkdirSync(join(root, 'test'));
+      writeFileSync(join(root, 'a.go'), '// ECDSA recovery\nx := ecdh.X25519()\n');
+      writeFileSync(join(root, 'test', 'b.go'), '// ECDSA signing\n');
+      const result = scan(root);
+      expect(result.summary).toEqual({ high: 1, medium: 0, low: 0 });
+      expect(result.commented.map((f) => [f.file, f.line, f.test])).toEqual([['a.go', 1, undefined], ['test/b.go', 1, true]]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

@@ -91,7 +91,7 @@ export const RULES: Rule[] = [
     id: 'ecdh',
     kind: 'key-exchange',
     title: 'Elliptic-curve key exchange (ECDH)',
-    pattern: /\bcreateECDH\s*\(|\bECDH-ES\b|['"`]ECDH['"`]|\b[xX](?:25519|448)\b|\bgetSharedSecret\s*\(|\bdiffieHellman\s*\(|\bec\.ECDH\b|"crypto\/ecdh"|\bX25519(?:PrivateKey|PublicKey)\b|\bEVP_PKEY_derive\b|\bECDH_compute_key\b|\bcurve25519\.(?:X25519|ScalarMult|ScalarBaseMult)\b|\bdiffie_hellman\s*\(/,
+    pattern: /\bcreateECDH\s*\(|\bECDH-ES\b|['"`]ECDH['"`]|\b[xX](?:25519|448)\b(?!\/)|\bgetSharedSecret\s*\(|\bdiffieHellman\s*\(|\bec\.ECDH\b|"crypto\/ecdh"|\bX25519(?:PrivateKey|PublicKey)\b|\bEVP_PKEY_derive\b|\bECDH_compute_key\b|\bcurve25519\.(?:X25519|ScalarMult|ScalarBaseMult)\b|\bdiffie_hellman\s*\(/,
   },
   {
     id: 'key-exchange-more',
